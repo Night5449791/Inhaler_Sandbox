@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.20
+
+### [Executor]
+
+- **修复 UDim2.new 参数处理**：支持 0/2/4 个参数并补默认值，真实 GUI 里的 `UDim2.new()` 不再因 nil 转 number 失败。
+
 ## 1.1.19
 
 ### [Executor]

@@ -3013,12 +3013,18 @@ fn install_math_types(lua: &Lua, globals: &LuaTable) -> LuaResult<()> {
     let udim2 = lua.create_table()?;
     udim2.set(
         "new",
-        lua.create_function(|_, (xs, xo, ys, yo): (f32, f32, f32, f32)| {
+        lua.create_function(|_, args: LuaMultiValue| {
+            let values = args.into_iter().collect::<Vec<_>>();
+            let number_at = |index: usize, default: f32| match values.get(index) {
+                Some(LuaValue::Number(value)) => *value as f32,
+                Some(LuaValue::Integer(value)) => *value as f32,
+                _ => default,
+            };
             Ok(LuaUDim2 {
-                x_scale: xs,
-                x_offset: xo,
-                y_scale: ys,
-                y_offset: yo,
+                x_scale: number_at(0, 0.0),
+                x_offset: number_at(1, 0.0),
+                y_scale: number_at(2, 0.0),
+                y_offset: number_at(3, 0.0),
             })
         })?,
     )?;
