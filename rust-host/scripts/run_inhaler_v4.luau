@@ -61,6 +61,19 @@ if type(runService) == 'table' and type(runService.SetRobloxGuiFocused) ~= 'func
 	runService.SetRobloxGuiFocused = function() end
 end
 
+local players = game:GetService('Players')
+local character = players.LocalPlayer and players.LocalPlayer.Character
+local humanoid = character and (character.FindFirstChild and character:FindFirstChild('Humanoid') or character.Humanoid)
+if type(humanoid) == 'table' then
+	humanoid.RootPart = character.HumanoidRootPart
+	humanoid.FindFirstChildWhichIsA = function(self, className)
+		if className == 'RootPart' or className == 'Part' or className == 'BasePart' then
+			return self.RootPart
+		end
+		return nil
+	end
+end
+
 if type(RaycastParams) ~= 'table' then
 	RaycastParams = {
 		new = function()
