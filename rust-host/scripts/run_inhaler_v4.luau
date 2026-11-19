@@ -37,6 +37,12 @@ if type(ColorSequence) ~= 'table' then
 	}
 end
 
+if type(getfontbounds) ~= 'function' then
+	getfontbounds = function(text, size)
+		return { X = tostring(text):len() * (size or 8) * 0.5, Y = size or 8 }
+	end
+end
+
 local chunk, loadError = loadfile('NewMainScript.lua')
 if not chunk then
 	warn('inhaler-v4: loadfile failed: ' .. tostring(loadError))
