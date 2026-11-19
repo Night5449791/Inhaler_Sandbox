@@ -2275,6 +2275,7 @@ impl LuaUserData for LuaInstance {
             "ChildRemoved",
             "DescendantAdded",
             "AncestryChanged",
+            "Event",
             "MouseEnter",
             "MouseLeave",
             "MouseMoved",
@@ -2775,6 +2776,30 @@ impl LuaUserData for LuaInstance {
             }
 
             state.dirty = true;
+            Ok(())
+        });
+
+        methods.add_method_mut("Fire", |lua, this, args: LuaMultiValue| {
+            let mut values: Vec<LuaValue> = args.into_iter().collect();
+
+            if matches!(values.first(), Some(LuaValue::UserData(value)) if value.is::<LuaInstance>()) {
+                values.remove(0);
+            }
+
+            let listeners: Vec<LuaFunction> = {
+                let state = this.shared.borrow();
+                let Some(keys) = state.signals.get(&(this.id.0, "Event".to_string())) else {
+                    return Ok(());
+                };
+                keys.iter()
+                    .filter_map(|key| lua.registry_value::<LuaFunction>(key).ok())
+                    .collect()
+            };
+
+            for listener in listeners {
+                listener.call::<LuaMultiValue>(LuaMultiValue::from_vec(values.clone()))?;
+            }
+
             Ok(())
         });
 

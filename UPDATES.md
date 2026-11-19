@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.24
+
+### [Executor]
+
+- **支持 BindableEvent**：宿主实例新增 `Fire` 方法和 `Event` 信号，真实 Inhaler 的 Friends/Targets 更新事件可正常连接与触发。
+
 ## 1.1.23
 
 ### [Executor]
