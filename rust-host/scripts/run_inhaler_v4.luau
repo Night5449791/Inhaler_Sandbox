@@ -49,6 +49,13 @@ if type(Instance) == 'table' and type(Instance.fromExisting) ~= 'function' then
 	end
 end
 
+local guiService = game:GetService('GuiService')
+if type(guiService) == 'table' and type(guiService.GetErrorType) ~= 'function' then
+	guiService.GetErrorType = function()
+		return Enum.ConnectionError and Enum.ConnectionError.OK or nil
+	end
+end
+
 local chunk, loadError = loadfile('NewMainScript.lua')
 if not chunk then
 	warn('inhaler-v4: loadfile failed: ' .. tostring(loadError))
