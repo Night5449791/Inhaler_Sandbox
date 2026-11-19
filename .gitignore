@@ -1,0 +1,10 @@
+rust-host/target/
+rust-host/*.png
+rust-host/rust-host-host-test-output.png
+dist/.Inhaler_Executor.luau.tmp
+workspace/IY_FE.iy
+workspace/scripts_check_iy.luau
+workspace/kx_dump_*.luau
+workspace/InhalerV4/
+workspace/run_inhaler.luau
+workspace/Inhaler_Executor.luau

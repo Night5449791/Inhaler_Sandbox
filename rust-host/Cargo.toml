@@ -1,0 +1,24 @@
+[package]
+name = "inhaler_host"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Rust host that embeds Luau and renders Drawing objects and script-created GUIs with wgpu"
+license = "MIT"
+
+[dependencies]
+mlua = { version = "0.11", features = ["luau", "vendored", "async", "serialize"] }
+wgpu = "27"
+winit = "0.30"
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+lyon = "1"
+fontdue = "0.9"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+log = "0.4"
+env_logger = "0.11"
+ureq = { version = "2", features = ["tls", "gzip"] }
+
+[profile.release]
+opt-level = 2
+lto = "thin"

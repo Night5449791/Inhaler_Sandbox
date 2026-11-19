@@ -1,0 +1,214 @@
+# Inhaler_Executor
+
+A fake, pure-Luau executor environment that reproduces the Delta `1.0.745.1142`
+global surface documented in [`../../Luau_Executor_Func.md`](../../Luau_Executor_Func.md).
+
+It runs in two configurations:
+
+1. **Standalone Luau** (primary): the plain `luau` CLI, with no Roblox globals
+   at all. Roblox-dependent functions degrade to neutral values instead of
+   erroring.
+2. **Inside Roblox** (through an executor): when a native executor function
+   exists it is used (unless disabled), and every documented Delta name has a
+   pure-Luau fallback, a stub, or an alias.
+
+## Standalone usage
+
+```sh
+luau -a dist/Inhaler_Executor.luau      # or require it from another chunk
+```
+
+```lua
+local InhalerExecutor = require('./dist/Inhaler_Executor')
+
+local env = InhalerExecutor.new({native = false})
+print(env.base64encode('hello'))          -- aGVsbG8=
+print(env.Duration.FromSeconds(90).Minutes) -- 1.5
+print(InhalerExecutor.selftest().ok)      -- true
+```
+
+What is different in the CLI:
+
+- `getgenv()` / `getrenv()` resolve to the (read-only) `_G` table;
+  `InhalerExecutor.genv` and `InhalerExecutor.renv` expose them directly.
+- `task.*` is missing, so a coroutine-backed shim is installed at
+  `InhalerExecutor.task` and into each `new()` environment. `task.spawn` runs
+  immediately; `task.wait` returns `0` without sleeping.
+- `warn` is missing; `InhalerExecutor.warn` falls back to `print('[WARN] ...')`.
+- `game`, `Instance`, `script`, `Color3`, `Vector2` and `Enum` are absent.
+  `getinstances`/`getobjects`/`getscripts` return `{}`, `gethui()` returns a
+  plain stand-in table, `get_current_actor()` returns `nil`, and Drawing
+  properties fall back to plain `{X=…,Y=…}` / `{R=…,G=…,B=…}` tables.
+- `InhalerExecutor.run(code)` still works: because `_G` is read-only, the chunk
+  receives the environment as its first vararg instead of via `setfenv`, so
+  refer to globals directly (they are injected into `_G` when it is writable,
+  which is the case in Roblox).
+
+## Rust host (`rust-host/`)
+
+A Rust binary that embeds Luau directly and renders **both** `Drawing` objects
+and script-created GUIs with wgpu — real `Instance` objects, real click events,
+no Luau-side simulation:
+
+```sh
+cd rust-host
+cargo run --release -- run examples/host_demo.luau     # interactive window
+cargo run --release -- shot examples/host_demo.luau --out demo.png
+./tests/run.sh                                         # headless test suite
+```
+
+`Instance.new`, `Parent`/`Size`/`Position`, `UICorner`/`UIListLayout`/`UIStroke`,
+`TextButton:Connect("MouseButton1Click", fn)` and a sandboxed filesystem
+(`readfile`/`writefile`/… rooted at `../workspace`) all work. See
+[`rust-host/README.md`](rust-host/README.md) for the full API and limitations.
+
+## Surface
+
+- **265** global functions
+- **23** tables (18 distinct objects)
+- **3** values (`BridgeURL`, `bridgeurl`, `DELTA_VERSION_NUM`)
+- **0** documented-missing names (`saveinstance`, `getspecialinfo`,
+  `setnonreplicatedproperty`, `isluau`, `gettenv`, `trampoline_call`)
+
+Aliases follow the doc's `rawequal` rules:
+
+- `Signal == DeltaSignal`
+- `RakNet == Raknet == raknet == rnet`
+- `WebSocket == websocket`
+- `_renv == getrenv()`
+- `base64encode ~= base64.encode` (intentionally different function objects)
+
+## Files
+
+| Path | Purpose |
+|---|---|
+| `src/00_core.luau` | registry, native snapshot, manifests, `new/install/uninstall/run` |
+| `src/10_env.luau` | environment, GC, actor, script and debug functions |
+| `src/20_fs.luau` | in-memory virtual filesystem |
+| `src/30_http.luau` | `request`/`httpget`/`httppost` plus `http`/`WebSocket` tables |
+| `src/40_closures.luau` | closure/hook registry and predicates |
+| `src/50_instances.luau` | properties, metatables, signals, instance helpers |
+| `src/60_input_console.luau` | virtual input and console functions |
+| `src/70_crypto.luau` | Base64, `bit`, SHA-256, `crypt` |
+| `src/80_drawing.luau` | fake `Drawing` objects |
+| `src/90_libs.luau` | `Delta`, `Duration`, `Regex`, `Signal`, `Stopwatch`, misc |
+| `src/99_finalize.luau` | aliases, auto-stubs, `selftest()`, default install |
+| `build.js` | concatenates sources into `dist/` and runs `luau-compile` |
+| `test/run.js` | runs both test passes (standalone + stubbed Roblox) |
+| `test/standalone.luau` | standalone Luau test, no Roblox globals |
+| `test/prelude.luau` | minimal Roblox stubs for the second pass |
+| `test/audit.js` | reports stub/missing/alias coverage for `native = false` |
+| `dist/Inhaler_Executor.luau` | generated single-file deliverable |
+
+## Build and test
+
+```sh
+node build.js        # writes dist/Inhaler_Executor.luau, validates bytecode
+node test/run.js     # rebuilds, then runs both test passes
+luau test/standalone.luau   # standalone pass only
+```
+
+Both require `luau-compile` and `luau` on `PATH`. `dist/` is generated; edit
+`src/*.luau` only.
+
+## Install
+
+Load `dist/Inhaler_Executor.luau` through an executor, or `require` it from the
+plain Luau CLI. By default it installs itself into `getgenv()` (or into a
+private table in standalone Luau) without overwriting existing globals:
+
+```lua
+local env, capabilities, errors = shared.InhalerExecutor.new({native = false})
+```
+
+- `native = true` (default) prefers native executor functions.
+- `native = false` forces the pure-Luau implementations.
+- `overwrite = true` lets `install()` replace existing globals.
+- `target = someTable` installs somewhere other than `getgenv()`.
+
+`shared.InhalerExecutor` exposes:
+
+```lua
+InhalerExecutor.install(options)   -- non-destructive by default
+InhalerExecutor.uninstall()        -- restores/removes installed globals
+InhalerExecutor.new(options)       -- env, capabilities, errors
+InhalerExecutor.run(code, name)    -- execute with the installed env
+InhalerExecutor.selftest()         -- spec + behavior checks
+InhalerExecutor.count()            -- 265, 23, 3
+```
+
+Set `shared.InhalerExecutorAutoInstall = false` before loading to skip the
+automatic install.
+
+## MCP workflow
+
+With the `roblox-mcp` server connected to a client:
+
+1. `list-clients` and copy the client id.
+2. `execute-file` with the absolute path to `dist/Inhaler_Executor.luau`.
+3. `get-data-by-code`:
+
+```lua
+return shared.InhalerExecutor.selftest()
+```
+
+4. Probe a specific fallback:
+
+```lua
+local env = shared.InhalerExecutor.new({native = false})
+return {
+    name = env.identifyexecutor(),
+    hash = env.crypt.hash('abc', 'SHA256'),
+    base64 = env.base64encode('hello'),
+    duration = env.Duration.FromSeconds(90).Minutes,
+}
+```
+
+5. Check what was native vs. emulated:
+
+```lua
+local _, capabilities = shared.InhalerExecutor.new()
+return capabilities
+```
+
+## Limitations
+
+Pure Luau cannot replicate executor internals. These are intentional fakes:
+
+- `hookfunction`, `hookmetamethod`, `replaceclosure`, `hookproto` and `oth`
+  record hook state but cannot redirect already-compiled call sites.
+- `getconnections` returns `{}` for real Roblox signals. Fake `Signal`
+  connections work. Native functions are preferred when available.
+- `cloneref` returns the input instance; pure Luau cannot create a distinct
+  Instance reference that still passes Roblox API checks.
+- `getnamecallmethod` only returns the value set by `setnamecallmethod`; real
+  `__namecall` interception requires executor internals.
+- `rconsoleinput` is non-blocking and returns `''`; real executors wait for
+  input.
+- AES (`crypt.encrypt`/`decrypt`), LZ4 and Zstd raise a clear "not implemented"
+  error. SHA-256 hashing and HMAC are real.
+- `crypt.hash`/`hmac` support SHA-256 only.
+- Clipboard, `queue_on_teleport`, and `messagebox` are in-memory/log-only.
+- `getconstants`, `getproto`, `getstack`, `readbinarystring`, `getpcd` are
+  stubs returning empty/nil values.
+- `decompile` returns `script.Source`; `getscriptclosure` compiles that source.
+- `Drawing` objects store properties only; nothing is rendered.
+- `Regex` translates a subset of PCRE (`\d \w \s`, captures, `.`, quantifiers)
+  to Lua patterns. `{n,m}`, lookarounds and backreferences are unsupported.
+- `firetouchinterest` returns `false`; `firesignal` only fires fake `Signal`
+  objects.
+- `getgc` approximates the GC by collecting functions, userdata (instances) and
+  optionally tables from the environment; it is not a real heap walk.
+- `getallthreads` returns only the current thread; `getscriptthread`,
+  `getscriptfromthread`, `getnilinstances` and actor-history helpers are empty
+  approximations.
+- `filtergc` supports Name, Source, StartLine, UpvalueCount, Upvalues, Hash,
+  Keys, Values, KeyValuePairs and Metatable. `Constants` is a substring scan of
+  the dumped bytecode; `ConstantCount` is ignored.
+- `gethiddenproperty` reads the property normally and always reports
+  `(value, false)` for the "is hidden" flag; `sethiddenproperty` is a plain
+  write. There is no hidden-property table in Roblox. `gethiddenprop`,
+  `gethiddenprops` and `set_hidden_property` are aliases of these.
+- `getcustomasset` returns `rbxasset://<path>` without uploading the file.
+- The `debug` table in an installed environment receives the 14 Delta debug
+  extensions on a best-effort basis (only missing members are added).

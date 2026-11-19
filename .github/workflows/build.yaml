@@ -1,0 +1,84 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+  LUAU_VERSION: '0.747'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust-host/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('rust-host/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Install Luau CLI
+        run: |
+          curl -fsSL "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip" -o /tmp/luau.zip
+          unzip -o /tmp/luau.zip -d /tmp/luau
+          sudo find /tmp/luau -type f -name luau -exec install -m0755 {} /usr/local/bin/luau \;
+          sudo find /tmp/luau -type f -name luau-compile -exec install -m0755 {} /usr/local/bin/luau-compile \;
+          command -v luau
+          command -v luau-compile
+
+      - name: Install headless graphics and ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb imagemagick mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-cursor0
+
+      - name: Node build and offline Luau tests
+        run: |
+          node build.js
+          node test/run.js
+
+      - name: Rust host tests
+        run: xvfb-run -a bash rust-host/tests/run.sh
+
+      - name: Infinite Yield load assertion
+        run: |
+          cd rust-host
+          xvfb-run -a ./target/debug/inhaler_host shot tests/infiniteyield.luau --out /tmp/iy.png --frames 3
+
+      - name: Commit rebuilt dist
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/Inhaler_Executor.luau
+          if git diff --cached --quiet; then
+            echo "dist unchanged"
+          else
+            git commit -m "build: regenerate executor dist [skip ci]"
+            git push
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inhaler-executor-dist
+          path: dist/Inhaler_Executor.luau
+          if-no-files-found: error
