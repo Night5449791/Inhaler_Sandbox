@@ -42,6 +42,22 @@ if type(getfontbounds) ~= 'function' then
 	end
 end
 
+if type(NumberSequenceKeypoint) ~= 'table' then
+	NumberSequenceKeypoint = {
+		new = function(time, value)
+			return { Time = time, Value = value }
+		end
+	}
+end
+
+if type(NumberSequence) ~= 'table' then
+	NumberSequence = {
+		new = function(keypoints)
+			return { Keypoints = keypoints }
+		end
+	}
+end
+
 local ok, err = pcall(function()
 	dofile('ArylicHub.lua')
 end)
