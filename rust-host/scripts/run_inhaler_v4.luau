@@ -10,6 +10,17 @@ end
 shared = getgenv()
 shared.VapeDeveloper = true
 
+if type(Font) ~= 'table' then
+	Font = {
+		fromEnum = function()
+			return {}
+		end,
+		new = function()
+			return {}
+		end
+	}
+end
+
 local chunk, loadError = loadfile('NewMainScript.lua')
 if not chunk then
 	warn('inhaler-v4: loadfile failed: ' .. tostring(loadError))
