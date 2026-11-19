@@ -2793,6 +2793,7 @@ impl LuaUserData for LuaInstance {
             "MouseMoved",
         ] {
             let key = event_name.to_string();
+            let once_key = key.clone();
 
             methods.add_method_mut(
                 "Connect",
@@ -2803,6 +2804,58 @@ impl LuaUserData for LuaInstance {
                         self_event
                     };
                     let registry_key = lua.create_registry_value(callback)?;
+
+                    {
+                        let mut state = this.shared.borrow_mut();
+                        state
+                            .signals
+                            .entry((this.id.0, event.clone()))
+                            .or_default()
+                            .push(registry_key);
+                    }
+
+                    let shared = this.shared.clone();
+                    let instance_id = this.id.0;
+                    let disconnect_event = event.clone();
+
+                    let connection = lua.create_table()?;
+                    connection.set("Connected", true)?;
+                    connection.set(
+                        "Disconnect",
+                        lua.create_function(move |_, _: LuaMultiValue| {
+                            let mut state = shared.borrow_mut();
+                            state
+                                .signals
+                                .remove(&(instance_id, disconnect_event.clone()));
+                            Ok(())
+                        })?,
+                    )?;
+
+                    Ok(connection)
+                },
+            );
+
+            methods.add_method_mut(
+                "Once",
+                move |lua, this, (self_event, callback): (String, LuaFunction)| {
+                    let event = if self_event.is_empty() {
+                        once_key.clone()
+                    } else {
+                        self_event
+                    };
+                    let called = lua.create_table()?;
+                    called.set("done", false)?;
+                    let callback = callback.clone();
+                    let wrapper = lua.create_function(move |_lua, args: LuaMultiValue| {
+                        let done: bool = called.get("done")?;
+                        if done {
+                            return Ok(LuaValue::Nil);
+                        }
+
+                        called.set("done", true)?;
+                        callback.call(args)
+                    })?;
+                    let registry_key = lua.create_registry_value(wrapper)?;
 
                     {
                         let mut state = this.shared.borrow_mut();

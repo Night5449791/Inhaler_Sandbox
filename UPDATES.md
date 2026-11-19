@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.22
+
+### [Executor]
+
+- **新增信号的 Once 方法**：真实 Inhaler GUI 用 `Completed:Once` 做 tween 清理，模拟宿主现在支持只触发一次的回调。
+
 ## 1.1.21
 
 ### [Executor]
