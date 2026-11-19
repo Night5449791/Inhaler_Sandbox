@@ -70,6 +70,8 @@ pub fn make_signal(
 
     let connect_shared = shared.clone();
     let connect_event = event.to_string();
+    let once_shared = shared.clone();
+    let once_event = event.to_string();
 
     signal.set(
         "Connect",
@@ -111,6 +113,52 @@ pub fn make_signal(
                     lua.create_function(move |_, _: LuaMultiValue| {
                         let mut state = disabled_shared.borrow_mut();
                         state.signals.remove(&(owner_id, disabled_event.clone()));
+                        Ok(())
+                    })?,
+                )?;
+
+                Ok(connection)
+            },
+        )?,
+    )?;
+
+    signal.set(
+        "Once",
+        lua.create_function(
+            move |lua, (self_table, callback): (LuaTable, LuaFunction)| {
+                let _ = &self_table;
+                let called = lua.create_table()?;
+                called.set("done", false)?;
+                let wrapper = lua.create_function(move |_lua, args: LuaMultiValue| {
+                    let done: bool = called.get("done")?;
+                    if done {
+                        return Ok(LuaValue::Nil);
+                    }
+
+                    called.set("done", true)?;
+                    callback.call(args)
+                })?;
+                let key = lua.create_registry_value(wrapper)?;
+
+                {
+                    let mut state = once_shared.borrow_mut();
+                    state
+                        .signals
+                        .entry((owner_id, once_event.clone()))
+                        .or_default()
+                        .push(key);
+                }
+
+                let connection = lua.create_table()?;
+                connection.set("Connected", true)?;
+
+                let disconnect_shared = once_shared.clone();
+                let disconnect_event = once_event.clone();
+                connection.set(
+                    "Disconnect",
+                    lua.create_function(move |_, _: LuaMultiValue| {
+                        let mut state = disconnect_shared.borrow_mut();
+                        state.signals.remove(&(owner_id, disconnect_event.clone()));
                         Ok(())
                     })?,
                 )?;

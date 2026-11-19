@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.23
+
+### [Executor]
+
+- **补全 make_signal 的 Once 方法**：tween 的 `Completed` 等由宿主通用信号工厂创建的信号也支持一次性回调。
+
 ## 1.1.22
 
 ### [Executor]
