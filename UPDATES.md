@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.34
+
+### [Executor]
+
+- **补全 FindFirstAncestorOfClass**：Obsidian 用它定位窗口所属的 ScreenGui 祖先。
+
 ## 1.1.33
 
 ### [Executor]

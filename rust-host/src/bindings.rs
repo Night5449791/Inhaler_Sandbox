@@ -2646,6 +2646,26 @@ impl LuaUserData for LuaInstance {
                 }))
         });
 
+        methods.add_method("FindFirstAncestorOfClass", |_, this, class: String| {
+            let state = this.shared.borrow();
+            let wanted = Class::parse(&class);
+            let mut current = state.tree.get(this.id).and_then(|node| node.parent);
+
+            while let Some(id) = current {
+                let node = state.tree.get(id);
+                if node.is_some_and(|node| node.class == wanted) {
+                    return Ok(Some(LuaInstance {
+                        id,
+                        shared: this.shared.clone(),
+                    }));
+                }
+
+                current = node.and_then(|node| node.parent);
+            }
+
+            Ok(None)
+        });
+
         methods.add_method(
             "FindFirstChildWhichIsA",
             |_, this, (class, recursive): (String, Option<bool>)| {
