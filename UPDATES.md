@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.29
+
+### [Executor]
+
+- **修复 UIPadding 属性类型**：`PaddingTop/Bottom/Left/Right` 现在接受 UDim/UDim2、数字或表，Obsidian 库的布局不再因 userdata 转 number 失败。
+
 ## 1.1.28
 
 ### [Executor]

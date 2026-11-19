@@ -460,6 +460,19 @@ fn read_udim2(value: LuaValue) -> LuaResult<LuaUDim2> {
     }
 }
 
+fn read_padding(value: LuaValue) -> LuaResult<f32> {
+    match value {
+        LuaValue::UserData(userdata) => userdata
+            .borrow::<LuaUDim2>()
+            .map(|udim| udim.x_offset)
+            .or_else(|_| Ok(0.0)),
+        LuaValue::Table(table) => Ok(table.get::<f32>("Offset").unwrap_or(0.0)),
+        LuaValue::Number(value) => Ok(value as f32),
+        LuaValue::Integer(value) => Ok(value as f32),
+        _ => Ok(0.0),
+    }
+}
+
 fn read_udim2_opt(value: &LuaValue) -> Option<crate::instance::UDim2> {
     match value {
         LuaValue::UserData(ud) => ud
@@ -1336,13 +1349,14 @@ impl LuaUserData for LuaInstance {
                 .unwrap_or(0.0))
         });
 
-        fields.add_field_method_set("PaddingTop", |lua, this, value: f32| {
+        fields.add_field_method_set("PaddingTop", |lua, this, value: LuaValue| {
+            let padding = read_padding(value)?;
             {
                 let mut state = this.shared.borrow_mut();
                 state.dirty = true;
 
                 if let Some(node) = state.tree.get_mut(this.id) {
-                    node.props.padding.0 = value;
+                    node.props.padding.0 = padding;
                 }
             }
 
@@ -1358,13 +1372,14 @@ impl LuaUserData for LuaInstance {
                 .unwrap_or(0.0))
         });
 
-        fields.add_field_method_set("PaddingBottom", |lua, this, value: f32| {
+        fields.add_field_method_set("PaddingBottom", |lua, this, value: LuaValue| {
+            let padding = read_padding(value)?;
             {
                 let mut state = this.shared.borrow_mut();
                 state.dirty = true;
 
                 if let Some(node) = state.tree.get_mut(this.id) {
-                    node.props.padding.1 = value;
+                    node.props.padding.1 = padding;
                 }
             }
 
@@ -1380,13 +1395,14 @@ impl LuaUserData for LuaInstance {
                 .unwrap_or(0.0))
         });
 
-        fields.add_field_method_set("PaddingLeft", |lua, this, value: f32| {
+        fields.add_field_method_set("PaddingLeft", |lua, this, value: LuaValue| {
+            let padding = read_padding(value)?;
             {
                 let mut state = this.shared.borrow_mut();
                 state.dirty = true;
 
                 if let Some(node) = state.tree.get_mut(this.id) {
-                    node.props.padding.2 = value;
+                    node.props.padding.2 = padding;
                 }
             }
 
@@ -1402,13 +1418,14 @@ impl LuaUserData for LuaInstance {
                 .unwrap_or(0.0))
         });
 
-        fields.add_field_method_set("PaddingRight", |lua, this, value: f32| {
+        fields.add_field_method_set("PaddingRight", |lua, this, value: LuaValue| {
+            let padding = read_padding(value)?;
             {
                 let mut state = this.shared.borrow_mut();
                 state.dirty = true;
 
                 if let Some(node) = state.tree.get_mut(this.id) {
-                    node.props.padding.3 = value;
+                    node.props.padding.3 = padding;
                 }
             }
 
