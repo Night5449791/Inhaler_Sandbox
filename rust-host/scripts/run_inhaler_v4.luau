@@ -43,6 +43,12 @@ if type(getfontbounds) ~= 'function' then
 	end
 end
 
+if type(Instance) == 'table' and type(Instance.fromExisting) ~= 'function' then
+	Instance.fromExisting = function(instance)
+		return instance:Clone()
+	end
+end
+
 local chunk, loadError = loadfile('NewMainScript.lua')
 if not chunk then
 	warn('inhaler-v4: loadfile failed: ' .. tostring(loadError))
