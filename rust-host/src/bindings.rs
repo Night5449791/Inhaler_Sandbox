@@ -2561,6 +2561,21 @@ impl LuaUserData for LuaInstance {
                 .collect::<LuaResult<Vec<LuaInstance>>>()
         });
 
+        methods.add_method("QueryDescendants", |_, this, _: LuaMultiValue| {
+            let state = this.shared.borrow();
+            let children = state.tree.descendants(this.id);
+
+            children
+                .into_iter()
+                .map(|id| {
+                    Ok(LuaInstance {
+                        id,
+                        shared: this.shared.clone(),
+                    })
+                })
+                .collect::<LuaResult<Vec<LuaInstance>>>()
+        });
+
         methods.add_method(
             "FindFirstChild",
             |_, this, (name, recursive): (String, Option<bool>)| {

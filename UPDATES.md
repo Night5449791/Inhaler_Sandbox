@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.33
+
+### [Executor]
+
+- **补全 QueryDescendants**：Obsidian 用它按类型筛选控件，宿主先按全部后代返回。
+
 ## 1.1.32
 
 ### [Executor]
