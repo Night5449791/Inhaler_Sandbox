@@ -59,8 +59,14 @@ jobs:
 
       - name: Install headless graphics and ImageMagick
         run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb imagemagick mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-cursor0
+          for attempt in 1 2 3; do
+            if sudo apt-get update && sudo apt-get install -y xvfb imagemagick mesa-vulkan-drivers libvulkan1 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-cursor0; then
+              exit 0
+            fi
+            echo "apt attempt $attempt failed, retrying"
+            sleep 10
+          done
+          exit 1
 
       - name: Node build and offline Luau tests
         run: |
