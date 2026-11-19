@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.30
+
+### [Executor]
+
+- **补全 Teams 服务的 ChildAdded/ChildRemoved 信号**：Obsidian 库用它跟踪队伍变化。
+
 ## 1.1.29
 
 ### [Executor]

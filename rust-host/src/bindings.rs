@@ -3365,7 +3365,10 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                 ),
                 ("ContentProvider", &["PreloadAsync"]),
                 ("GroupService", &[]),
-                ("Teams", &["PlayerAdded", "PlayerRemoved"]),
+                (
+                    "Teams",
+                    &["PlayerAdded", "PlayerRemoved", "ChildAdded", "ChildRemoved"],
+                ),
                 ("StarterPlayer", &[]),
                 ("Lighting", &[]),
                 ("SoundService", &[]),
