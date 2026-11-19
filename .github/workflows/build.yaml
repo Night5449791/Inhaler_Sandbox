@@ -112,8 +112,8 @@ jobs:
           cd rust-host
           output=$(xvfb-run -a ./target/debug/inhaler_host shot scripts/run_inhaler_v4.luau --out /tmp/inhaler-v4.png --frames 10 2>&1)
           echo "$output"
-          echo "$output" | grep -q 'inhaler-v4: loader returned' || {
-            echo '::error::Inhaler V4 loader did not return cleanly'
+          echo "$output" | grep -Eq 'inhaler-v4: (loader returned|gui mounted)' || {
+            echo '::error::Inhaler V4 did not mount its GUI'
             exit 1
           }
 

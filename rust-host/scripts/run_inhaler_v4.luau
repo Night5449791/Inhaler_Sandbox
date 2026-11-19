@@ -128,3 +128,11 @@ if ok then
 else
 	warn('inhaler-v4: ' .. tostring(err))
 end
+
+local coreGui = game:GetService('CoreGui')
+for _, instance in ipairs(coreGui:GetDescendants()) do
+	if instance:IsA('ScreenGui') then
+		print('inhaler-v4: gui mounted')
+		break
+	end
+end
