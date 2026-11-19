@@ -81,6 +81,52 @@ pub struct LuaColor3 {
     pub b: f32,
 }
 
+fn rgb_to_hsv(r: f32, g: f32, b: f32) -> (f32, f32, f32) {
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let delta = max - min;
+
+    let hue = if delta == 0.0 {
+        0.0
+    } else if max == r {
+        ((g - b) / delta).rem_euclid(6.0)
+    } else if max == g {
+        (b - r) / delta + 2.0
+    } else {
+        (r - g) / delta + 4.0
+    };
+
+    let saturation = if max == 0.0 { 0.0 } else { delta / max };
+    (hue / 6.0, saturation, max)
+}
+
+fn hsv_to_rgb(h: f32, s: f32, v: f32) -> (f32, f32, f32) {
+    let sector = (h * 6.0).rem_euclid(6.0);
+    let chroma = v * s;
+    let x = chroma * (1.0 - (sector % 2.0 - 1.0).abs());
+    let match_value = v - chroma;
+
+    let (r, g, b) = if sector < 1.0 {
+        (chroma, x, 0.0)
+    } else if sector < 2.0 {
+        (x, chroma, 0.0)
+    } else if sector < 3.0 {
+        (0.0, chroma, x)
+    } else if sector < 4.0 {
+        (0.0, x, chroma)
+    } else if sector < 5.0 {
+        (x, 0.0, chroma)
+    } else {
+        (chroma, 0.0, x)
+    };
+
+    (
+        (r + match_value).clamp(0.0, 1.0),
+        (g + match_value).clamp(0.0, 1.0),
+        (b + match_value).clamp(0.0, 1.0),
+    )
+}
+
 impl LuaUserData for LuaColor3 {
     fn add_fields<F: LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("R", |_, this| Ok(this.r));
@@ -97,6 +143,8 @@ impl LuaUserData for LuaColor3 {
                 b: this.b + (other.b - this.b) * alpha,
             })
         });
+
+        methods.add_method("ToHSV", |_, this, ()| Ok(rgb_to_hsv(this.r, this.g, this.b)));
     }
 }
 
@@ -2841,7 +2889,13 @@ fn install_math_types(lua: &Lua, globals: &LuaTable) -> LuaResult<()> {
     color3.set("new", new)?;
     color3.set("fromRGB", from_rgb.clone())?;
     color3.set("fromHex", from_hex)?;
-    color3.set("fromHSV", from_rgb)?;
+    color3.set(
+        "fromHSV",
+        lua.create_function(|_, (h, s, v): (f32, f32, f32)| {
+            let (r, g, b) = hsv_to_rgb(h, s, v);
+            Ok(LuaColor3 { r, g, b })
+        })?,
+    )?;
     globals.set("Color3", color3)?;
 
     let vector2 = lua.create_table()?;

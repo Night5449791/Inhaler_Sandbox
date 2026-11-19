@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.18
+
+### [Executor]
+
+- **补全宿主 Color3 色彩转换**：新增 `Color3:ToHSV()`，并把错误的 `Color3.fromHSV` 别名改成真正的 HSV 转 RGB，真实 Inhaler GUI 在模拟宿主里可继续加载。
+
 ## 1.1.17
 
 ### [Executor]
