@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.27
+
+### [Executor]
+
+- **补全 GuiService.GetErrorType**：真实 GUI 的模糊检查调用它，宿主返回中性值避免加载中断。
+
 ## 1.1.26
 
 ### [Executor]

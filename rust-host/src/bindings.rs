@@ -3378,6 +3378,8 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                 ("UserInputService", &[]),
             ];
 
+            let is_gui_service = name == "GuiService";
+
             for (service_name, events) in service_signals {
                 if *service_name != name {
                     continue;
@@ -3385,6 +3387,13 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
 
                 let table = lua.create_table()?;
                 table.set("ClassName", name)?;
+
+                if is_gui_service {
+                    table.set(
+                        "GetErrorType",
+                        lua.create_function(|_, _: LuaMultiValue| Ok(LuaValue::Nil))?,
+                    )?;
+                }
 
                 for event in *events {
                     table.set(
