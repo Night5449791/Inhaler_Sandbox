@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.19
+
+### [Executor]
+
+- **补充 ScreenGui 的 MouseMoved 信号**：真实 Inhaler GUI 在加载时会连接它，模拟宿主现在提供可连接的信号对象。
+
 ## 1.1.18
 
 ### [Executor]

@@ -2277,6 +2277,7 @@ impl LuaUserData for LuaInstance {
             "AncestryChanged",
             "MouseEnter",
             "MouseLeave",
+            "MouseMoved",
             "MouseButton1Click",
             "MouseButton1Down",
             "MouseButton1Up",
@@ -2789,6 +2790,7 @@ impl LuaUserData for LuaInstance {
             "Changed",
             "MouseEnter",
             "MouseLeave",
+            "MouseMoved",
         ] {
             let key = event_name.to_string();
 
