@@ -57,6 +57,13 @@ jobs:
           node build.js
           node test/run.js
 
+      - name: Prepare workspace fixtures
+        run: |
+          mkdir -p workspace/host workspace/infiniteyield/assets
+          cp rust-host/scripts/infiniteyield.luau workspace/iy.luau
+          cp rust-host/assets/infiniteyield/*.png workspace/infiniteyield/assets/
+          cp rust-host/assets/host_demo.txt workspace/host/demo.txt
+
       - name: Rust host tests
         run: xvfb-run -a bash rust-host/tests/run.sh
 
