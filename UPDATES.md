@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.36
+
+### [Executor]
+
+- **补全 KeyCode 修饰键**：新增 `RightAlt`/`RightControl`，Obsidian 的按键选择器可完成初始化。
+
 ## 1.1.35
 
 ### [Executor]
