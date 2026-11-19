@@ -23,6 +23,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/checkout@v4
+        with:
+          repository: Night5449791/InhalerCompiled
+          path: InhalerCompiled
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Night5449791/InhalerV4ForRoblox
+          path: InhalerV4ForRoblox
+
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -71,6 +81,34 @@ jobs:
         run: |
           cd rust-host
           xvfb-run -a ./target/debug/inhaler_host shot tests/infiniteyield.luau --out /tmp/iy.png --frames 3
+
+      - name: Prepare real Inhaler V4 fixtures
+        run: |
+          mkdir -p workspace/InhalerV4/games workspace/InhalerV4/guis workspace/InhalerV4/libraries workspace/InhalerV4/profiles workspace/InhalerV4/assets/new
+          cp InhalerV4ForRoblox/NewMainScript.lua workspace/NewMainScript.lua
+          cp InhalerCompiled/main.lua workspace/InhalerV4/main.lua
+          cp InhalerCompiled/guis/new.lua workspace/InhalerV4/guis/new.lua
+          cp InhalerCompiled/games/universal.lua workspace/InhalerV4/games/universal.lua
+          cp InhalerCompiled/libraries/*.lua workspace/InhalerV4/libraries/
+          cp InhalerCompiled/assets/new/*.png workspace/InhalerV4/assets/new/
+          cp dist/Inhaler_Executor.luau workspace/Inhaler_Executor.luau
+          printf 'main\n' > workspace/InhalerV4/profiles/commit.txt
+          watermark='--This watermark is used to delete the file if its cached, remove it to make the file persist after inhaler updates.'
+          find workspace/InhalerV4 -name '*.lua' -type f | while IFS= read -r file; do
+            printf '%s\n' "$watermark" > "$file.wm"
+            cat "$file" >> "$file.wm"
+            mv "$file.wm" "$file"
+          done
+
+      - name: Run real Inhaler V4 loader in simulated executor
+        run: |
+          cd rust-host
+          output=$(xvfb-run -a ./target/debug/inhaler_host shot scripts/run_inhaler_v4.luau --out /tmp/inhaler-v4.png --frames 10 2>&1)
+          echo "$output"
+          echo "$output" | grep -q 'inhaler-v4: loader returned' || {
+            echo '::error::Inhaler V4 loader did not return cleanly'
+            exit 1
+          }
 
       - name: Commit rebuilt dist
         run: |
