@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.26
+
+### [Executor]
+
+- **补充 Destroying 信号**：真实 GUI 用它清理属性同步连接，模拟宿主现在提供可连接的 `Destroying`。
+
 ## 1.1.25
 
 ### [Executor]

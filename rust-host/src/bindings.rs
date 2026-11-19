@@ -2275,6 +2275,7 @@ impl LuaUserData for LuaInstance {
             "ChildRemoved",
             "DescendantAdded",
             "AncestryChanged",
+            "Destroying",
             "Event",
             "MouseEnter",
             "MouseLeave",
