@@ -9,6 +9,39 @@ end
 
 shared = getgenv()
 
+if type(Font) ~= 'table' then
+	Font = {
+		fromEnum = function()
+			return {}
+		end,
+		new = function()
+			return {}
+		end
+	}
+end
+
+if type(ColorSequenceKeypoint) ~= 'table' then
+	ColorSequenceKeypoint = {
+		new = function(offset, color)
+			return { Offset = offset, Color = color }
+		end
+	}
+end
+
+if type(ColorSequence) ~= 'table' then
+	ColorSequence = {
+		new = function(keypoints)
+			return { Keypoints = keypoints }
+		end
+	}
+end
+
+if type(getfontbounds) ~= 'function' then
+	getfontbounds = function(text, size)
+		return { X = tostring(text):len() * (size or 8) * 0.5, Y = size or 8 }
+	end
+end
+
 local ok, err = pcall(function()
 	dofile('ArylicHub.lua')
 end)
