@@ -145,6 +145,13 @@ impl LuaUserData for LuaColor3 {
         });
 
         methods.add_method("ToHSV", |_, this, ()| Ok(rgb_to_hsv(this.r, this.g, this.b)));
+
+        methods.add_method("ToHex", |_, this, ()| {
+            let red = (this.r * 255.0).round() as u8;
+            let green = (this.g * 255.0).round() as u8;
+            let blue = (this.b * 255.0).round() as u8;
+            Ok(format!("#{red:02X}{green:02X}{blue:02X}"))
+        });
     }
 }
 

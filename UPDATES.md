@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.35
+
+### [Executor]
+
+- **补全 Color3:ToHex**：Obsidian 的节流色值校验调用它，宿主返回 `#RRGGBB` 字符串。
+
 ## 1.1.34
 
 ### [Executor]
