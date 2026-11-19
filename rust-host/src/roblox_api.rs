@@ -978,6 +978,15 @@ fn install_run_service(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResu
         lua.create_function(|_, _: LuaMultiValue| Ok(false))?,
     )?;
 
+    service.set(
+        "BindToRenderStep",
+        lua.create_function(|_, _: LuaMultiValue| Ok(()))?,
+    )?;
+    service.set(
+        "UnbindFromRenderStep",
+        lua.create_function(|_, _: LuaMultiValue| Ok(()))?,
+    )?;
+
     for name in ["RenderStepped", "Heartbeat", "Stepped"] {
         service.set(name, make_signal(lua, shared.clone(), u32::MAX - 4, name)?)?;
     }

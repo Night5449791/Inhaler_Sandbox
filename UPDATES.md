@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.31
+
+### [Executor]
+
+- **补全 RunService 的渲染步进绑定**：`BindToRenderStep`/`UnbindFromRenderStep` 提供空实现，Obsidian 的鼠标逻辑可完成初始化。
+
 ## 1.1.30
 
 ### [Executor]
