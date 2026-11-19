@@ -952,6 +952,8 @@ fn install_user_input_service(lua: &Lua, globals: &LuaTable, shared: Shared) -> 
         "InputEnded",
         "TextBoxFocused",
         "TextBoxFocusReleased",
+        "WindowFocused",
+        "WindowFocusReleased",
     ] {
         service.set(name, make_signal(lua, shared.clone(), u32::MAX - 3, name)?)?;
     }

@@ -4,7 +4,7 @@
 
 local InhalerExecutor = {
 	Name = 'Inhaler_Executor',
-	Version = '1.1.31',
+	Version = '1.1.32',
 	Emulates = 'Delta',
 	DeltaVersion = '1.0.745.1142',
 	DeltaVersionNum = 74500,

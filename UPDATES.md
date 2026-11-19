@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.32
+
+### [Executor]
+
+- **补全 UserInputService 窗口焦点信号**：`WindowFocused`/`WindowFocusReleased` 供 Obsidian 跟踪焦点状态。
+
 ## 1.1.31
 
 ### [Executor]
