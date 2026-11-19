@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.25
+
+### [Executor]
+
+- **补全 TextService.GetTextBoundsAsync**：宿主返回近似的文本尺寸向量，真实 GUI 的文字排版不再因 nil 中断。
+
 ## 1.1.24
 
 ### [Executor]

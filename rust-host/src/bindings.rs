@@ -3304,6 +3304,37 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                 }
             }
 
+            if name == "TextService" {
+                let text_service = lua.create_table()?;
+                text_service.set(
+                    "GetTextBoundsAsync",
+                    lua.create_function(|_lua, args: LuaMultiValue| {
+                        let values: Vec<LuaValue> = args.into_iter().collect();
+                        let params = values.iter().find_map(|value| match value {
+                            LuaValue::Table(table) => Some(table),
+                            _ => None,
+                        });
+                        let (text, size) = match params {
+                            Some(table) => {
+                                let text = table.get::<String>("Text").unwrap_or_default();
+                                let size = table
+                                    .get::<f32>("TextSize")
+                                    .or_else(|_| table.get::<f32>("Size"))
+                                    .unwrap_or(8.0);
+                                (text, size)
+                            }
+                            None => (String::new(), 8.0),
+                        };
+
+                        Ok(LuaVector2 {
+                            x: text.chars().count() as f32 * size * 0.5,
+                            y: size,
+                        })
+                    })?,
+                )?;
+                return Ok(LuaValue::Table(text_service));
+            }
+
             // Services without bespoke behaviour still need their signals so
             // scripts can connect at load time (e.g. TextChatService).
             let service_signals: &[(&str, &[&str])] = &[
