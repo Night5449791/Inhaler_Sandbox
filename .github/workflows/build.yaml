@@ -80,7 +80,7 @@ jobs:
           cp rust-host/assets/infiniteyield/*.png workspace/infiniteyield/assets/
           cp rust-host/assets/host_demo.txt workspace/host/demo.txt
           cp rust-host/scripts/ArylicHub.lua workspace/ArylicHub.lua
-          perl -0pi -e 's/CanvasPosition\.Y \/ Library\.DPIScale/(type(MenuTable.Menu.CanvasPosition.Y) == "table" and MenuTable.Menu.CanvasPosition.Y.Offset or MenuTable.Menu.CanvasPosition.Y) \/ Library.DPIScale/g' workspace/ArylicHub.lua
+          perl -0pi -e 's/MenuTable\.Menu\.CanvasPosition\.Y \/ Library\.DPIScale/(type(MenuTable.Menu.CanvasPosition.Y) == "table" and MenuTable.Menu.CanvasPosition.Y.Offset or MenuTable.Menu.CanvasPosition.Y) \/ Library.DPIScale/g' workspace/ArylicHub.lua
 
       - name: Rust host tests
         run: xvfb-run -a bash rust-host/tests/run.sh
