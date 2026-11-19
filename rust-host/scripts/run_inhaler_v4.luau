@@ -56,6 +56,11 @@ if type(guiService) == 'table' and type(guiService.GetErrorType) ~= 'function' t
 	end
 end
 
+local runService = game:GetService('RunService')
+if type(runService) == 'table' and type(runService.SetRobloxGuiFocused) ~= 'function' then
+	runService.SetRobloxGuiFocused = function() end
+end
+
 local chunk, loadError = loadfile('NewMainScript.lua')
 if not chunk then
 	warn('inhaler-v4: loadfile failed: ' .. tostring(loadError))
