@@ -79,6 +79,7 @@ jobs:
           cp rust-host/scripts/infiniteyield.luau workspace/iy.luau
           cp rust-host/assets/infiniteyield/*.png workspace/infiniteyield/assets/
           cp rust-host/assets/host_demo.txt workspace/host/demo.txt
+          cp rust-host/scripts/ArylicHub.lua workspace/ArylicHub.lua
 
       - name: Rust host tests
         run: xvfb-run -a bash rust-host/tests/run.sh
@@ -114,6 +115,16 @@ jobs:
           echo "$output"
           echo "$output" | grep -Eq 'inhaler-v4: (loader returned|gui mounted)' || {
             echo '::error::Inhaler V4 did not mount its GUI'
+            exit 1
+          }
+
+      - name: Run ArylicHub single file in simulated executor
+        run: |
+          cd rust-host
+          output=$(xvfb-run -a ./target/debug/inhaler_host shot scripts/run_arylic.luau --out /tmp/arylic.png --frames 5 2>&1)
+          echo "$output"
+          echo "$output" | grep -q 'arylic: ran' || {
+            echo '::error::ArylicHub single file did not run'
             exit 1
           }
 
