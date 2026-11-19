@@ -21,6 +21,22 @@ if type(Font) ~= 'table' then
 	}
 end
 
+if type(ColorSequenceKeypoint) ~= 'table' then
+	ColorSequenceKeypoint = {
+		new = function(offset, color)
+			return { Offset = offset, Color = color }
+		end
+	}
+end
+
+if type(ColorSequence) ~= 'table' then
+	ColorSequence = {
+		new = function(keypoints)
+			return { Keypoints = keypoints }
+		end
+	}
+end
+
 local chunk, loadError = loadfile('NewMainScript.lua')
 if not chunk then
 	warn('inhaler-v4: loadfile failed: ' .. tostring(loadError))
