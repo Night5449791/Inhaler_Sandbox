@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.37
+
+### [Executor]
+
+- **补全 CapsLock KeyCode**：Obsidian 的按键映射表把该枚举作为表键。
+
 ## 1.1.36
 
 ### [Executor]

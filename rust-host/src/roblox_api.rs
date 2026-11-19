@@ -436,6 +436,7 @@ fn install_input_enum(lua: &Lua, globals: &LuaTable) -> LuaResult<()> {
         "RightAlt",
         "RightControl",
         "RightShift",
+        "CapsLock",
         "Up",
         "Down",
         "Left",
