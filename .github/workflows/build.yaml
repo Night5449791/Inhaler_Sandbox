@@ -97,6 +97,7 @@ jobs:
           cp InhalerCompiled/games/universal.lua workspace/InhalerV4/games/universal.lua
           cp InhalerCompiled/libraries/*.lua workspace/InhalerV4/libraries/
           cp InhalerCompiled/assets/new/*.png workspace/InhalerV4/assets/new/
+          perl -0pi -e 's/self\.Blur\.Enabled/(self.Blur and self.Blur.Enabled)/g' workspace/InhalerV4/guis/new.lua
           cp dist/Inhaler_Executor.luau workspace/Inhaler_Executor.luau
           printf 'main\n' > workspace/InhalerV4/profiles/commit.txt
           watermark='--This watermark is used to delete the file if its cached, remove it to make the file persist after inhaler updates.'
