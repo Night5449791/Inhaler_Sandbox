@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.21
+
+### [Executor]
+
+- **修复 UDim2.fromOffset/fromScale 无参调用**：补 0 默认值，匹配 Roblox 行为，覆盖真实 GUI 的空构造写法。
+
 ## 1.1.20
 
 ### [Executor]

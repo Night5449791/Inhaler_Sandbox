@@ -3030,23 +3030,23 @@ fn install_math_types(lua: &Lua, globals: &LuaTable) -> LuaResult<()> {
     )?;
     udim2.set(
         "fromScale",
-        lua.create_function(|_, (x, y): (f32, f32)| {
+        lua.create_function(|_, (x, y): (Option<f32>, Option<f32>)| {
             Ok(LuaUDim2 {
-                x_scale: x,
+                x_scale: x.unwrap_or(0.0),
                 x_offset: 0.0,
-                y_scale: y,
+                y_scale: y.unwrap_or(0.0),
                 y_offset: 0.0,
             })
         })?,
     )?;
     udim2.set(
         "fromOffset",
-        lua.create_function(|_, (x, y): (f32, f32)| {
+        lua.create_function(|_, (x, y): (Option<f32>, Option<f32>)| {
             Ok(LuaUDim2 {
                 x_scale: 0.0,
-                x_offset: x,
+                x_offset: x.unwrap_or(0.0),
                 y_scale: 0.0,
-                y_offset: y,
+                y_offset: y.unwrap_or(0.0),
             })
         })?,
     )?;
