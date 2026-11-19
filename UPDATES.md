@@ -1,5 +1,11 @@
 # UPDATES
 
+## 1.1.28
+
+### [Executor]
+
+- **补充 DescendantRemoving 信号**：Obsidian 库在挂载 ScreenGui 时会连接它，模拟宿主现在提供该信号。
+
 ## 1.1.27
 
 ### [Executor]
