@@ -1022,6 +1022,11 @@ impl Renderer {
 
         let mut pixels = vec![0u8; (width * height * bytes_per_pixel) as usize];
 
+        let is_bgra = matches!(
+            self.config.format,
+            wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb
+        );
+
         {
             let view = slice.get_mapped_range();
 
@@ -1029,9 +1034,19 @@ impl Renderer {
                 let source_start = (row * padded) as usize;
                 let source_end = source_start + unpadded as usize;
                 let target_start = (row * unpadded) as usize;
+                let source = &view[source_start..source_end];
+                let target = &mut pixels[target_start..target_start + unpadded as usize];
 
-                pixels[target_start..target_start + unpadded as usize]
-                    .copy_from_slice(&view[source_start..source_end]);
+                if is_bgra {
+                    for (dst, src) in target.chunks_exact_mut(4).zip(source.chunks_exact(4)) {
+                        dst[0] = src[2];
+                        dst[1] = src[1];
+                        dst[2] = src[0];
+                        dst[3] = src[3];
+                    }
+                } else {
+                    target.copy_from_slice(source);
+                }
             }
         }
 
