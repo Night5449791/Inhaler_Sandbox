@@ -61,6 +61,22 @@ if type(runService) == 'table' and type(runService.SetRobloxGuiFocused) ~= 'func
 	runService.SetRobloxGuiFocused = function() end
 end
 
+if type(RaycastParams) ~= 'table' then
+	RaycastParams = {
+		new = function()
+			return { FilterDescendantsInstances = {} }
+		end
+	}
+end
+
+if type(Ray) ~= 'table' then
+	Ray = {
+		new = function(origin, direction)
+			return { Origin = origin, Direction = direction }
+		end
+	}
+end
+
 local chunk, loadError = loadfile('NewMainScript.lua')
 if not chunk then
 	warn('inhaler-v4: loadfile failed: ' .. tostring(loadError))
