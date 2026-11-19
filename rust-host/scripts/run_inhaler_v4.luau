@@ -62,16 +62,42 @@ if type(runService) == 'table' and type(runService.SetRobloxGuiFocused) ~= 'func
 end
 
 local players = game:GetService('Players')
-local character = players.LocalPlayer and players.LocalPlayer.Character
-local humanoid = character and (character.FindFirstChild and character:FindFirstChild('Humanoid') or character.Humanoid)
-if type(humanoid) == 'table' then
-	humanoid.RootPart = character.HumanoidRootPart
-	humanoid.FindFirstChildWhichIsA = function(self, className)
-		if className == 'RootPart' or className == 'Part' or className == 'BasePart' then
-			return self.RootPart
-		end
-		return nil
+
+local function patchCharacter(character)
+	if type(character) ~= 'table' then
+		return
 	end
+
+	if type(character.FindFirstChildWhichIsA) ~= 'function' then
+		character.FindFirstChildWhichIsA = function(self, className)
+			if className == 'Humanoid' then
+				return self.Humanoid
+			end
+			if className == 'Part' or className == 'BasePart' then
+				return self.HumanoidRootPart
+			end
+			return nil
+		end
+	end
+
+	local humanoid = character.Humanoid
+	if type(humanoid) == 'table' then
+		humanoid.RootPart = character.HumanoidRootPart
+		humanoid.FindFirstChildWhichIsA = function(self, className)
+			if className == 'RootPart' or className == 'Part' or className == 'BasePart' then
+				return self.RootPart
+			end
+			return nil
+		end
+	end
+end
+
+if players.LocalPlayer then
+	patchCharacter(players.LocalPlayer.Character)
+end
+
+for _, player in ipairs(players:GetPlayers()) do
+	patchCharacter(player.Character)
 end
 
 if type(RaycastParams) ~= 'table' then
