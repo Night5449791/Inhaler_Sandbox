@@ -98,6 +98,8 @@ Aliases follow the doc's `rawequal` rules:
 | `test/standalone.luau` | standalone Luau test, no Roblox globals |
 | `test/prelude.luau` | minimal Roblox stubs for the second pass |
 | `test/audit.js` | reports stub/missing/alias coverage for `native = false` |
+| `test/run_unc.js` | runs the UNC environment check in the Rust host and writes `/tmp/opencode/unc_run.log` |
+| `test/unc_runner.luau` | installs the fake executor and drives the UNC case inside the host |
 | `dist/Inhaler_Executor.luau` | generated single-file deliverable |
 
 ## Build and test
@@ -110,6 +112,21 @@ luau test/standalone.luau   # standalone pass only
 
 Both require `luau-compile` and `luau` on `PATH`. `dist/` is generated; edit
 `src/*.luau` only.
+
+### UNC environment check
+
+Run the Obfuscator's UNC case against the fake executor in the Rust host:
+
+```sh
+node test/run_unc.js
+```
+
+It rebuilds `dist/`, prepares a temporary sandbox workspace, runs
+`inhaler_host run ... --workspace`, and saves stdout + stderr to
+`/tmp/opencode/unc_run.log` (override with `UNC_LOG`). The summary lines are
+also printed to the terminal. `UNC_CASE`, `UNC_TIMEOUT`, `RUST_HOST_DIR` and
+`INHALER_HTTP_PROXY` override the defaults. Results are host results, not a
+substitute for a real Roblox client.
 
 ## Install
 
