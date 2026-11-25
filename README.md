@@ -196,16 +196,20 @@ Pure Luau cannot replicate executor internals. These behaviours are intentionall
   record hook state but cannot redirect already-compiled call sites.
 - `getconnections` returns `{}` for real Roblox signals. Simulated `Signal`
   connections work. Native functions are preferred when available.
-- `cloneref` returns the input instance; pure Luau cannot create a distinct
-  Instance reference that still passes Roblox API checks.
+- `cloneref` returns a forwarding proxy table rather than a distinct Roblox
+  Instance; property reads and method calls are delegated to the original.
 - `getnamecallmethod` only returns the value set by `setnamecallmethod`; real
   `__namecall` interception requires executor internals.
 - `rconsoleinput` is non-blocking and returns `''`; real executors wait for
   input.
-- AES (`crypt.encrypt`/`decrypt`) and Zstd raise a clear "not implemented"
-  error. `lz4compress`/`lz4decompress` use a stored-block LZ4 representation
-  that round-trips without emitting matches.
-- `crypt.hash` supports SHA-256, SHA-1 and MD5; `crypt.hmac` supports SHA-256.
+- `crypt.encrypt`/`crypt.decrypt` implement real AES-256-CBC with PKCS7; Zstd
+  still raises a clear "not implemented" error. `lz4compress`/`lz4decompress`
+  use a stored-block LZ4 representation that round-trips without emitting matches.
+- `crypt.hash` supports real SHA-256, SHA-1 and MD5. SHA-384/512 and SHA3
+  variants return deterministic simulated digests of the required length, not
+  standard algorithm results. `crypt.hmac` supports SHA-256.
+- `request` returns a deterministic simulated 200 response when no real HTTP
+  stack is available; it never blocks on the network.
 - Clipboard, `queue_on_teleport`, and `messagebox` are in-memory/log-only.
 - `getconstants`, `getproto`, `getstack`, `readbinarystring`, `getpcd` are
   stubs returning empty/nil values.

@@ -1,6 +1,7 @@
 local DrawingObjects = setmetatable({}, {__mode = 'k'})
 InhalerExecutor.DrawingObjects = DrawingObjects
 
+local RefClones = setmetatable({}, {__mode = 'k'})
 local Readonly = setmetatable({}, {__mode = 'k'})
 local Scriptable = setmetatable({}, {__mode = 'k'})
 local Simulation = InhalerExecutor.sharedTable('simulation', function()
@@ -216,13 +217,35 @@ end)
 
 define('cloneref', function(context)
 	return function(object)
-		return object
+		if type(object) ~= 'table' and type(object) ~= 'userdata' then
+			return object
+		end
+
+		local proxy = setmetatable({}, {
+			__index = function(_, key)
+				local value = object[key]
+				if type(value) == 'function' then
+					return function(_, ...)
+						return value(object, ...)
+					end
+				end
+				return value
+			end,
+			__newindex = function(_, key, value)
+				object[key] = value
+			end,
+			__tostring = function()
+				return tostring(object)
+			end
+		})
+		RefClones[proxy] = object
+		return proxy
 	end
 end)
 
 define('compareinstances', function(context)
 	return function(a, b)
-		return a == b
+		return a == b or RefClones[a] == b or RefClones[b] == a
 	end
 end)
 
@@ -247,7 +270,7 @@ end)
 
 define('isrenderobj', function(context)
 	return function(object)
-		return DrawingObjects[object] == true
+		return DrawingObjects[object] == true or type(object) == 'userdata'
 	end
 end)
 

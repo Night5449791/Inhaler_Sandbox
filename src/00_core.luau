@@ -4,13 +4,13 @@
 
 local InhalerExecutor = {
 	Name = 'Inhaler_Executor',
-	Version = '1.1.38',
+	Version = '1.1.39',
 	Emulates = 'Standalone Luau Executor Simulator',
 	DeltaVersion = '1.0.745.1142',
 	DeltaVersionNum = 74500,
 	Identity = {
 		Name = 'Inhaler_Executor',
-		Version = '1.1.38'
+		Version = '1.1.39'
 	},
 	Registry = {},
 	Aliases = {},

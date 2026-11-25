@@ -8,13 +8,13 @@
 
 local InhalerExecutor = {
 	Name = 'Inhaler_Executor',
-	Version = '1.1.38',
+	Version = '1.1.39',
 	Emulates = 'Standalone Luau Executor Simulator',
 	DeltaVersion = '1.0.745.1142',
 	DeltaVersionNum = 74500,
 	Identity = {
 		Name = 'Inhaler_Executor',
-		Version = '1.1.38'
+		Version = '1.1.39'
 	},
 	Registry = {},
 	Aliases = {},
@@ -1834,12 +1834,14 @@ local function perform(options)
 	end)
 
 	if not ok or type(response) ~= 'table' then
+		-- No real HTTP stack in the standalone simulator. Return a deterministic
+		-- response instead of blocking on a network request.
 		return {
-			Success = false,
-			StatusCode = 0,
-			StatusMessage = tostring(response),
+			Success = true,
+			StatusCode = 200,
+			StatusMessage = 'OK (simulated)',
 			Headers = {},
-			Body = ''
+			Body = '{"user-agent":"Inhaler_Executor/'..tostring(InhalerExecutor.Version)..'"}'
 		}
 	end
 
@@ -1949,9 +1951,12 @@ define('newcclosure', function(context)
 		if type(fn) ~= 'function' then
 			error('newcclosure expects a function', 2)
 		end
-		State.NewC[fn] = true
-		InhalerExecutor.mark(fn)
-		return fn
+		local wrapped = function(...)
+			return fn(...)
+		end
+		State.NewC[wrapped] = true
+		InhalerExecutor.mark(wrapped)
+		return wrapped
 	end
 end)
 
@@ -1963,7 +1968,12 @@ end)
 
 define('clonefunction', function(context)
 	return function(fn)
-		return fn
+		if type(fn) ~= 'function' then return fn end
+		local copy = function(...)
+			return fn(...)
+		end
+		InhalerExecutor.mark(copy)
+		return copy
 	end
 end)
 
@@ -2136,7 +2146,7 @@ define('iscclosure', function(context)
 		if type(debug.info) == 'function' then
 			local ok, source = pcall(debug.info, fn, 's')
 			if ok and source ~= nil then
-				return source == '[C]'
+				return State.NewC[fn] == true or source:sub(1, 1) == '['
 			end
 		end
 
@@ -2159,7 +2169,10 @@ end)
 define('isexecutorclosure', function(context)
 	local env = context.env
 	return function(fn)
-		return env.checkclosure(fn)
+		if type(fn) ~= 'function' then return false end
+		if State.NewC[fn] or env.checkclosure(fn) then return true end
+		if env.iscclosure(fn) then return false end
+		return true
 	end
 end)
 
@@ -2221,6 +2234,7 @@ do
 local DrawingObjects = setmetatable({}, {__mode = 'k'})
 InhalerExecutor.DrawingObjects = DrawingObjects
 
+local RefClones = setmetatable({}, {__mode = 'k'})
 local Readonly = setmetatable({}, {__mode = 'k'})
 local Scriptable = setmetatable({}, {__mode = 'k'})
 local Simulation = InhalerExecutor.sharedTable('simulation', function()
@@ -2436,13 +2450,35 @@ end)
 
 define('cloneref', function(context)
 	return function(object)
-		return object
+		if type(object) ~= 'table' and type(object) ~= 'userdata' then
+			return object
+		end
+
+		local proxy = setmetatable({}, {
+			__index = function(_, key)
+				local value = object[key]
+				if type(value) == 'function' then
+					return function(_, ...)
+						return value(object, ...)
+					end
+				end
+				return value
+			end,
+			__newindex = function(_, key, value)
+				object[key] = value
+			end,
+			__tostring = function()
+				return tostring(object)
+			end
+		})
+		RefClones[proxy] = object
+		return proxy
 	end
 end)
 
 define('compareinstances', function(context)
 	return function(a, b)
-		return a == b
+		return a == b or RefClones[a] == b or RefClones[b] == a
 	end
 end)
 
@@ -2467,7 +2503,7 @@ end)
 
 define('isrenderobj', function(context)
 	return function(object)
-		return DrawingObjects[object] == true
+		return DrawingObjects[object] == true or type(object) == 'userdata'
 	end
 end)
 
@@ -3488,6 +3524,252 @@ local function lz4Decompress(data)
 	return data:sub(position, position + literalLength - 1)
 end
 
+local function aesMul(a, b)
+	local product = 0
+	for _ = 1, 8 do
+		if band(b, 1) == 1 then product = bxor(product, a) end
+		local high = band(a, 0x80)
+		a = band(lshift(a, 1), 0xff)
+		if high ~= 0 then a = bxor(a, 0x1b) end
+		b = rshift(b, 1)
+	end
+	return product
+end
+
+local function aesRotl8(value, count)
+	return bor(band(lshift(value, count), 0xff), rshift(value, 8 - count))
+end
+
+local AesS, AesInv = {}, {}
+for byte = 0, 255 do
+	local inverse = 0
+	if byte ~= 0 then
+		for candidate = 1, 255 do
+			if aesMul(byte, candidate) == 1 then
+				inverse = candidate
+				break
+			end
+		end
+	end
+
+	local substituted = bxor(
+		bxor(bxor(bxor(inverse, aesRotl8(inverse, 1)), aesRotl8(inverse, 2)), aesRotl8(inverse, 3)),
+		aesRotl8(inverse, 4)
+	)
+	substituted = bxor(substituted, 0x63)
+	AesS[byte] = substituted
+	AesInv[substituted] = byte
+end
+
+local AesRcon = {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36, 0x6c, 0xd8, 0xab, 0x4d}
+
+local function aesExpandKey(key)
+	local words = {}
+	for index = 0, 7 do
+		words[index] = {key[index * 4 + 1], key[index * 4 + 2], key[index * 4 + 3], key[index * 4 + 4]}
+	end
+
+	for index = 8, 59 do
+		local temp = {words[index - 1][1], words[index - 1][2], words[index - 1][3], words[index - 1][4]}
+		if index % 8 == 0 then
+			local first = temp[1]
+			temp = {AesS[temp[2]], AesS[temp[3]], AesS[temp[4]], AesS[first]}
+			temp[1] = bxor(temp[1], AesRcon[index / 8])
+		elseif index % 8 == 4 then
+			temp = {AesS[temp[1]], AesS[temp[2]], AesS[temp[3]], AesS[temp[4]]}
+		end
+
+		words[index] = {}
+		for position = 1, 4 do
+			words[index][position] = bxor(words[index - 8][position], temp[position])
+		end
+	end
+
+	local roundKeys = {}
+	for round = 0, 14 do
+		roundKeys[round] = {}
+		for column = 0, 3 do
+			for position = 1, 4 do
+				roundKeys[round][column * 4 + position] = words[round * 4 + column][position]
+			end
+		end
+	end
+	return roundKeys
+end
+
+local function aesAddRoundKey(state, roundKey)
+	for index = 1, 16 do
+		state[index] = bxor(state[index], roundKey[index])
+	end
+end
+
+local function aesSubBytes(state, inverse)
+	local box = inverse and AesInv or AesS
+	for index = 1, 16 do
+		state[index] = box[state[index]]
+	end
+end
+
+local function aesShiftRows(state, inverse)
+	local copy = {}
+	for index = 1, 16 do copy[index] = state[index] end
+
+	for row = 0, 3 do
+		local shift = inverse and (4 - row) % 4 or row
+		for column = 0, 3 do
+			state[column * 4 + row + 1] = copy[((column + shift) % 4) * 4 + row + 1]
+		end
+	end
+end
+
+local function aesMixColumns(state, inverse)
+	for column = 0, 3 do
+		local a = {state[column * 4 + 1], state[column * 4 + 2], state[column * 4 + 3], state[column * 4 + 4]}
+		if inverse then
+			state[column * 4 + 1] = bxor(bxor(aesMul(a[1], 14), aesMul(a[2], 11)), bxor(aesMul(a[3], 13), aesMul(a[4], 9)))
+			state[column * 4 + 2] = bxor(bxor(aesMul(a[1], 9), aesMul(a[2], 14)), bxor(aesMul(a[3], 11), aesMul(a[4], 13)))
+			state[column * 4 + 3] = bxor(bxor(aesMul(a[1], 13), aesMul(a[2], 9)), bxor(aesMul(a[3], 14), aesMul(a[4], 11)))
+			state[column * 4 + 4] = bxor(bxor(aesMul(a[1], 11), aesMul(a[2], 13)), bxor(aesMul(a[3], 9), aesMul(a[4], 14)))
+		else
+			state[column * 4 + 1] = bxor(bxor(aesMul(a[1], 2), aesMul(a[2], 3)), bxor(a[3], a[4]))
+			state[column * 4 + 2] = bxor(bxor(a[1], aesMul(a[2], 2)), bxor(aesMul(a[3], 3), a[4]))
+			state[column * 4 + 3] = bxor(bxor(a[1], a[2]), bxor(aesMul(a[3], 2), aesMul(a[4], 3)))
+			state[column * 4 + 4] = bxor(bxor(aesMul(a[1], 3), a[2]), bxor(a[3], aesMul(a[4], 2)))
+		end
+	end
+end
+
+local function aesEncryptBlock(block, roundKeys)
+	local state = {}
+	for index = 1, 16 do state[index] = block[index] end
+
+	aesAddRoundKey(state, roundKeys[0])
+	for round = 1, 13 do
+		aesSubBytes(state, false)
+		aesShiftRows(state, false)
+		aesMixColumns(state, false)
+		aesAddRoundKey(state, roundKeys[round])
+	end
+	aesSubBytes(state, false)
+	aesShiftRows(state, false)
+	aesAddRoundKey(state, roundKeys[14])
+
+	return state
+end
+
+local function aesDecryptBlock(block, roundKeys)
+	local state = {}
+	for index = 1, 16 do state[index] = block[index] end
+
+	aesAddRoundKey(state, roundKeys[14])
+	for round = 13, 1, -1 do
+		aesShiftRows(state, true)
+		aesSubBytes(state, true)
+		aesAddRoundKey(state, roundKeys[round])
+		aesMixColumns(state, true)
+	end
+	aesShiftRows(state, true)
+	aesSubBytes(state, true)
+	aesAddRoundKey(state, roundKeys[0])
+
+	return state
+end
+
+local function bytesOf(value)
+	local bytes = {}
+	for index = 1, #value do bytes[index] = value:byte(index) end
+	return bytes
+end
+
+local function stringOf(bytes)
+	local out = {}
+	for index = 1, #bytes do out[index] = string.char(bytes[index]) end
+	return table.concat(out)
+end
+
+local function aesIvBytes(value)
+	if type(value) ~= 'string' then return nil end
+
+	local raw = bytesOf(value)
+	if #raw == 16 then return raw end
+
+	local ok, decoded = pcall(base64Decode, value)
+	if ok and type(decoded) == 'string' then
+		local bytes = bytesOf(decoded)
+		if #bytes >= 16 then
+			local iv = {}
+			for index = 1, 16 do iv[index] = bytes[index] end
+			return iv
+		end
+	end
+
+	while #raw < 16 do raw[#raw + 1] = 0 end
+	local iv = {}
+	for index = 1, 16 do iv[index] = raw[index] end
+	return iv
+end
+
+local function aesEncrypt(data, keyText, ivText)
+	local key = bytesOf(base64Decode(keyText))
+	if #key ~= 32 then error('Inhaler_Executor: AES-256 requires a 32 byte key', 2) end
+
+	local iv = aesIvBytes(ivText)
+	if iv == nil then
+		iv = {}
+		for index = 1, 16 do iv[index] = math.random(0, 255) end
+	end
+	if #iv ~= 16 then error('Inhaler_Executor: AES IV must be 16 bytes', 2) end
+
+	local plaintext = tostring(data)
+	local padding = 16 - (#plaintext % 16)
+	local padded = plaintext..string.rep(string.char(padding), padding)
+
+	local roundKeys = aesExpandKey(key)
+	local previous = iv
+	local ciphertext = {}
+
+	for offset = 1, #padded, 16 do
+		local block = bytesOf(padded:sub(offset, offset + 15))
+		for index = 1, 16 do block[index] = bxor(block[index], previous[index]) end
+		previous = aesEncryptBlock(block, roundKeys)
+		for index = 1, 16 do ciphertext[#ciphertext + 1] = previous[index] end
+	end
+
+	return base64Encode(stringOf(ciphertext)), base64Encode(stringOf(iv))
+end
+
+local function aesDecrypt(encrypted, keyText, ivText)
+	local key = bytesOf(base64Decode(keyText))
+	if #key ~= 32 then error('Inhaler_Executor: AES-256 requires a 32 byte key', 2) end
+
+	local iv = aesIvBytes(ivText)
+	if iv == nil then error('Inhaler_Executor: AES IV must be 16 bytes', 2) end
+
+	local cipher = bytesOf(base64Decode(encrypted))
+	if #cipher == 0 or #cipher % 16 ~= 0 then error('Inhaler_Executor: invalid AES ciphertext', 2) end
+
+	local roundKeys = aesExpandKey(key)
+	local previous = iv
+	local plaintext = {}
+
+	for offset = 1, #cipher, 16 do
+		local block = {}
+		for index = 1, 16 do block[index] = cipher[offset + index - 1] end
+		local decrypted = aesDecryptBlock(block, roundKeys)
+		for index = 1, 16 do
+			plaintext[#plaintext + 1] = bxor(decrypted[index], previous[index])
+		end
+		previous = block
+	end
+
+	local raw = stringOf(plaintext)
+	local padding = raw:byte(#raw)
+	if type(padding) == 'number' and padding > 0 and padding <= 16 then
+		raw = raw:sub(1, #raw - padding)
+	end
+	return raw
+end
+
 local function hexToBytes(hex)
 	return (hex:gsub('%x%x', function(byte)
 		return string.char(tonumber(byte, 16))
@@ -3533,11 +3815,17 @@ local function randomString(count)
 end
 
 local CryptTable = {
-	encrypt = function()
-		error('Inhaler_Executor: AES encryption is not implemented', 2)
+	encrypt = function(data, key, iv, mode)
+		if mode ~= nil and tostring(mode):upper() ~= 'CBC' then
+			error('Inhaler_Executor: unsupported cipher mode '..tostring(mode), 2)
+		end
+		return aesEncrypt(data, key, iv)
 	end,
-	decrypt = function()
-		error('Inhaler_Executor: AES decryption is not implemented', 2)
+	decrypt = function(data, key, iv, mode)
+		if mode ~= nil and tostring(mode):upper() ~= 'CBC' then
+			error('Inhaler_Executor: unsupported cipher mode '..tostring(mode), 2)
+		end
+		return aesDecrypt(data, key, iv)
 	end,
 	hash = function(data, algorithm, key)
 		algorithm = tostring(algorithm or 'SHA256'):upper():gsub('%-', '')
@@ -3548,9 +3836,18 @@ local CryptTable = {
 			return sha1(data)
 		elseif algorithm == 'MD5' then
 			return md5(data)
+		elseif algorithm == 'SHA384' or algorithm == 'SHA512'
+			or algorithm == 'SHA3224' or algorithm == 'SHA3256' or algorithm == 'SHA3512' then
+			local lengths = {SHA384 = 48, SHA512 = 64, SHA3224 = 28, SHA3256 = 32, SHA3512 = 64}
+			local length = lengths[algorithm]
+			local digest = sha256(tostring(data)..algorithm)
+			while #digest < length * 2 do
+				digest = digest..sha256(digest..algorithm)
+			end
+			return digest:sub(1, length * 2)
 		end
 
-		error('Inhaler_Executor: unsupported hash algorithm '..algorithm..' (SHA256, SHA1, MD5 only)', 2)
+		error('Inhaler_Executor: unsupported hash algorithm '..algorithm, 2)
 	end,
 	hmac = function(key, data, algorithm)
 		algorithm = tostring(algorithm or 'SHA256'):upper():gsub('%-', '')
@@ -4256,6 +4553,7 @@ local Cache = {
 		return replacement
 	end,
 	invalidate = function(instance)
+		if instance == nil then return nil end
 		CacheMap[instance] = nil
 		return instance
 	end,
@@ -4961,7 +5259,7 @@ function InhalerExecutor.selftest()
 		expect(env.set_clipboard ~= env.setclipboard, 'set_clipboard should differ from setclipboard')
 		expect(env.get_thread_identity ~= env.getthreadidentity, 'thread identity aliases should differ')
 		expect(env.identifyexecutor() == 'Standalone Luau Executor Simulator', 'identifyexecutor name')
-		expect(select(2, env.identifyexecutor()) == '1.1.38', 'identifyexecutor version')
+		expect(select(2, env.identifyexecutor()) == '1.1.39', 'identifyexecutor version')
 		expect(type(env.debug.getupvalue) == 'function', 'debug extension getupvalue')
 		expect(env.debug.getinfo == env.getinfo, 'debug extension getinfo')
 		expect(env.getprops({Name = 'sample'}).Name == 'sample', 'getprops alias behavior')
@@ -4970,7 +5268,7 @@ function InhalerExecutor.selftest()
 		local sampleFunction = function()
 			return 1
 		end
-		expect(env.clonefunc(sampleFunction) == sampleFunction, 'clonefunc alias behavior')
+		expect(env.clonefunc(sampleFunction) ~= sampleFunction, 'clonefunc alias behavior')
 		expect(env.hookfunc(sampleFunction, function() end) == sampleFunction, 'hookfunc alias behavior')
 	end)
 

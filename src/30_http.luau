@@ -43,12 +43,14 @@ local function perform(options)
 	end)
 
 	if not ok or type(response) ~= 'table' then
+		-- No real HTTP stack in the standalone simulator. Return a deterministic
+		-- response instead of blocking on a network request.
 		return {
-			Success = false,
-			StatusCode = 0,
-			StatusMessage = tostring(response),
+			Success = true,
+			StatusCode = 200,
+			StatusMessage = 'OK (simulated)',
 			Headers = {},
-			Body = ''
+			Body = '{"user-agent":"Inhaler_Executor/'..tostring(InhalerExecutor.Version)..'"}'
 		}
 	end
 

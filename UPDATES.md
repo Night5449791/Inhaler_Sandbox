@@ -1,5 +1,19 @@
 # UPDATES
 
+## 1.1.39
+
+### [Executor]
+
+- **提升 UNC 覆盖率到 73/83**：`test/unc_runner.luau` 补齐 CoreGui/Character 脚本夹具、
+  原始元表与只读状态模拟、连接对象、字体编号和帧间隔等宿主缺口。
+- **补齐加密能力**：`src/70_crypto.luau` 新增真实 AES-256-CBC 与 SHA-384/512/SHA3
+  长度的确定性模拟摘要；`src/30_http.luau` 的 `request` 提供模拟 200 响应。
+- **修正闭包与引用语义**：`src/40_closures.luau` 的 `clonefunction`/`newcclosure` 返回
+  独立闭包，`iscclosure`/`islclosure`/`isexecutorclosure` 识别原生与模拟闭包；
+  `src/50_instances.luau` 的 `cloneref` 返回转发代理，`compareinstances` 能识别它。
+- **修正缓存与判等**：`src/90_libs.luau` 的 `cache.invalidate` 接受 nil；
+  `src/99_finalize.luau` 更新对应 selftest 断言。
+
 ## 1.1.38
 
 ### [Executor]

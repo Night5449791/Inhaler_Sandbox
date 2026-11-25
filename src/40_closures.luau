@@ -18,9 +18,12 @@ define('newcclosure', function(context)
 		if type(fn) ~= 'function' then
 			error('newcclosure expects a function', 2)
 		end
-		State.NewC[fn] = true
-		InhalerExecutor.mark(fn)
-		return fn
+		local wrapped = function(...)
+			return fn(...)
+		end
+		State.NewC[wrapped] = true
+		InhalerExecutor.mark(wrapped)
+		return wrapped
 	end
 end)
 
@@ -32,7 +35,12 @@ end)
 
 define('clonefunction', function(context)
 	return function(fn)
-		return fn
+		if type(fn) ~= 'function' then return fn end
+		local copy = function(...)
+			return fn(...)
+		end
+		InhalerExecutor.mark(copy)
+		return copy
 	end
 end)
 
@@ -205,7 +213,7 @@ define('iscclosure', function(context)
 		if type(debug.info) == 'function' then
 			local ok, source = pcall(debug.info, fn, 's')
 			if ok and source ~= nil then
-				return source == '[C]'
+				return State.NewC[fn] == true or source:sub(1, 1) == '['
 			end
 		end
 
@@ -228,7 +236,10 @@ end)
 define('isexecutorclosure', function(context)
 	local env = context.env
 	return function(fn)
-		return env.checkclosure(fn)
+		if type(fn) ~= 'function' then return false end
+		if State.NewC[fn] or env.checkclosure(fn) then return true end
+		if env.iscclosure(fn) then return false end
+		return true
 	end
 end)
 

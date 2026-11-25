@@ -425,6 +425,7 @@ local Cache = {
 		return replacement
 	end,
 	invalidate = function(instance)
+		if instance == nil then return nil end
 		CacheMap[instance] = nil
 		return instance
 	end,
