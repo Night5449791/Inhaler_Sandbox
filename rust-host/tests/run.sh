@@ -26,6 +26,14 @@ if ! grep -Fq "scheduler tests: ok" <<<"$scheduler_output"; then
 fi
 echo "  ok frame scheduler, tween interpolation, and completion"
 
+service_output=$(timeout 15s ./target/debug/inhaler_host run tests/services.luau 2>&1 || true)
+if ! grep -Fq "services: ok" <<<"$service_output"; then
+	echo "$service_output" >&2
+	echo "FAIL GetService surface tests" >&2
+	exit 1
+fi
+echo "  ok simulated Roblox GetService API"
+
 window_output=$(RUST_LOG=info timeout 20s ./target/debug/inhaler_host run tests/screen_windows.luau 2>&1)
 screen_window_count=$(grep -c "host window for ScreenGui" <<<"$window_output" || true)
 if [ "$screen_window_count" -ne 2 ]; then

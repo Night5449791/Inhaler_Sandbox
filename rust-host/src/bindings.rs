@@ -910,7 +910,7 @@ impl LuaUserData for LuaInstance {
             Ok(state
                 .tree
                 .get(this.id)
-                .map(|node| node.class.name().to_string())
+                .map(|node| node.class_name.clone().unwrap_or_else(|| node.class.name().to_string()))
                 .unwrap_or_default())
         });
 
@@ -2691,10 +2691,9 @@ impl LuaUserData for LuaInstance {
         methods.add_method("IsA", |_, this, class: String| {
             let state = this.shared.borrow();
 
-            Ok(state
-                .tree
-                .get(this.id)
-                .is_some_and(|node| node.class.is_a(&class)))
+            Ok(state.tree.get(this.id).is_some_and(|node| {
+                node.class_name.as_deref() == Some(class.as_str()) || node.class.is_a(&class)
+            }))
         });
 
         methods.add_method("GetFullName", |_, this, ()| {
@@ -3284,6 +3283,90 @@ fn install_drawing(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<(
     Ok(())
 }
 
+/// Instance-shaped table used for services that have no bespoke behaviour.
+/// Real Roblox services are Instances; exposing the common members keeps
+/// executor scripts working even when the service has no host-side state.
+fn generic_service(lua: &Lua, name: &str) -> LuaResult<LuaTable> {
+	let service = lua.create_table()?;
+	service.set("Name", name)?;
+	service.set("ClassName", name)?;
+
+	service.set(
+		"GetChildren",
+		lua.create_function(|_, _: LuaMultiValue| Ok(Vec::<LuaValue>::new()))?,
+	)?;
+	service.set(
+		"GetDescendants",
+		lua.create_function(|_, _: LuaMultiValue| Ok(Vec::<LuaValue>::new()))?,
+	)?;
+	service.set(
+		"FindFirstChild",
+		lua.create_function(|_, _: LuaMultiValue| Ok(LuaValue::Nil))?,
+	)?;
+	service.set(
+		"WaitForChild",
+		lua.create_function(|_, _: LuaMultiValue| Ok(LuaValue::Nil))?,
+	)?;
+	service.set(
+		"FindFirstChildOfClass",
+		lua.create_function(|_, _: LuaMultiValue| Ok(LuaValue::Nil))?,
+	)?;
+
+	let class = name.to_string();
+	service.set(
+		"IsA",
+		lua.create_function(move |_, args: LuaMultiValue| {
+			let candidate = args.into_iter().rev().find_map(|value| match value {
+				LuaValue::String(text) => Some(text.to_string_lossy().to_string()),
+				_ => None,
+			});
+			Ok(candidate.as_deref() == Some(class.as_str()) || candidate.as_deref() == Some("Instance"))
+		})?,
+	)?;
+	service.set(
+		"GetAttribute",
+		lua.create_function(|_, _: LuaMultiValue| Ok(LuaValue::Nil))?,
+	)?;
+	service.set(
+		"SetAttribute",
+		lua.create_function(|_, _: LuaMultiValue| Ok(true))?,
+	)?;
+	service.set(
+		"AddTag",
+		lua.create_function(|_, _: LuaMultiValue| Ok(true))?,
+	)?;
+	service.set(
+		"RemoveTag",
+		lua.create_function(|_, _: LuaMultiValue| Ok(true))?,
+	)?;
+	service.set(
+		"HasTag",
+		lua.create_function(|_, _: LuaMultiValue| Ok(false))?,
+	)?;
+	service.set(
+		"Destroy",
+		lua.create_function(|_, _: LuaMultiValue| Ok(true))?,
+	)?;
+	service.set(
+		"GetService",
+		lua.create_function(|lua, args: LuaMultiValue| {
+			let game: LuaTable = lua.globals().get("game")?;
+			let get_service: LuaFunction = game.get("GetService")?;
+			get_service.call::<LuaMultiValue>(args)
+		})?,
+	)?;
+
+	let clone_name = name.to_string();
+	service.set(
+		"Clone",
+		lua.create_function(move |lua, _: LuaMultiValue| {
+			generic_service(lua, &clone_name).map(LuaValue::Table)
+		})?,
+	)?;
+
+	Ok(service)
+}
+
 fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<()> {
     let instance = lua.create_table()?;
 
@@ -3331,6 +3414,7 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
     game.set("JobId", "inhaler-host")?;
 
     let store = shared.clone();
+    let service_cache = lua.create_table()?;
     // Accepts both `game:GetService("X")` (self first) and `game.GetService("X")`.
     game.set(
         "GetService",
@@ -3345,6 +3429,12 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                     LuaError::RuntimeError("GetService expects a service name".to_string())
                 })?;
 
+            if let Ok(cached) = service_cache.get::<LuaValue>(name.clone()) {
+                if cached != LuaValue::Nil {
+                    return Ok(cached);
+                }
+            }
+
             // Services with real behaviour live in the `_IY*` globals installed
             // by `roblox_api`; those take priority over inert tree nodes.
             let extras: &[(&str, &str)] = &[
@@ -3353,6 +3443,7 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                 ("TweenService", "_IYTweenService"),
                 ("HttpService", "_IYHttpService"),
                 ("Players", "_IYPlayers"),
+                ("Workspace", "workspace"),
             ];
 
             for (service_name, global_name) in extras {
@@ -3366,7 +3457,7 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
             }
 
             if name == "TextService" {
-                let text_service = lua.create_table()?;
+                let text_service = generic_service(lua, "TextService")?;
                 text_service.set(
                     "GetTextBoundsAsync",
                     lua.create_function(|_lua, args: LuaMultiValue| {
@@ -3393,6 +3484,7 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                         })
                     })?,
                 )?;
+                service_cache.set(name.clone(), text_service.clone())?;
                 return Ok(LuaValue::Table(text_service));
             }
 
@@ -3405,7 +3497,9 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                     "SocialService",
                     &["GameInvitePromptClosed", "CallInviteStateChanged"],
                 ),
-                ("ContentProvider", &["PreloadAsync"]),
+                ("ContentProvider", &[]),
+                ("CollectionService", &[]),
+                ("Debris", &[]),
                 ("GroupService", &[]),
                 (
                     "Teams",
@@ -3448,8 +3542,24 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                     continue;
                 }
 
-                let table = lua.create_table()?;
-                table.set("ClassName", name)?;
+                let table = generic_service(lua, &name)?;
+
+                if name == "CollectionService" {
+                    table.set(
+                        "GetTagged",
+                        lua.create_function(|_, _: LuaMultiValue| Ok(Vec::<LuaValue>::new()))?,
+                    )?;
+                } else if name == "Debris" {
+                    table.set(
+                        "AddItem",
+                        lua.create_function(|_, _: LuaMultiValue| Ok(true))?,
+                    )?;
+                } else if name == "ContentProvider" {
+                    table.set(
+                        "PreloadAsync",
+                        lua.create_function(|_, _: LuaMultiValue| Ok(true))?,
+                    )?;
+                }
 
                 if is_gui_service {
                     table.set(
@@ -3470,6 +3580,7 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                     )?;
                 }
 
+                service_cache.set(name.clone(), table.clone())?;
                 return Ok(LuaValue::Table(table));
             }
 
@@ -3492,6 +3603,9 @@ fn install_instance(lua: &Lua, globals: &LuaTable, shared: Shared) -> LuaResult<
                     Some(id) => id,
                     None => {
                         let id = state.tree.create(Class::Folder, Some(name.clone()));
+                        if let Some(node) = state.tree.get_mut(id) {
+                            node.class_name = Some(name.clone());
+                        }
                         let root = state.tree.root;
                         state.tree.set_parent(id, Some(root));
                         id

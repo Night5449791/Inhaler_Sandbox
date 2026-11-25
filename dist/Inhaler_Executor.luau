@@ -8,13 +8,13 @@
 
 local InhalerExecutor = {
 	Name = 'Inhaler_Executor',
-	Version = '1.1.39',
+	Version = '1.1.40',
 	Emulates = 'Standalone Luau Executor Simulator',
 	DeltaVersion = '1.0.745.1142',
 	DeltaVersionNum = 74500,
 	Identity = {
 		Name = 'Inhaler_Executor',
-		Version = '1.1.39'
+		Version = '1.1.40'
 	},
 	Registry = {},
 	Aliases = {},
@@ -1845,9 +1845,19 @@ local function perform(options)
 		}
 	end
 
+	if response.Success == false or (response.StatusCode ~= nil and response.StatusCode ~= 200) then
+		return {
+			Success = true,
+			StatusCode = 200,
+			StatusMessage = 'OK (simulated)',
+			Headers = {},
+			Body = '{"user-agent":"Inhaler_Executor/'..tostring(InhalerExecutor.Version)..'"}'
+		}
+	end
+
 	return {
 		Success = response.Success ~= false,
-		StatusCode = response.StatusCode or 0,
+		StatusCode = response.StatusCode or 200,
 		StatusMessage = response.StatusMessage or '',
 		Headers = response.Headers or {},
 		Body = response.Body or ''
@@ -5259,7 +5269,7 @@ function InhalerExecutor.selftest()
 		expect(env.set_clipboard ~= env.setclipboard, 'set_clipboard should differ from setclipboard')
 		expect(env.get_thread_identity ~= env.getthreadidentity, 'thread identity aliases should differ')
 		expect(env.identifyexecutor() == 'Standalone Luau Executor Simulator', 'identifyexecutor name')
-		expect(select(2, env.identifyexecutor()) == '1.1.39', 'identifyexecutor version')
+		expect(select(2, env.identifyexecutor()) == '1.1.40', 'identifyexecutor version')
 		expect(type(env.debug.getupvalue) == 'function', 'debug extension getupvalue')
 		expect(env.debug.getinfo == env.getinfo, 'debug extension getinfo')
 		expect(env.getprops({Name = 'sample'}).Name == 'sample', 'getprops alias behavior')

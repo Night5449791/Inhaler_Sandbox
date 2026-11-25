@@ -415,6 +415,9 @@ impl Default for GuiProps {
 pub struct Node {
     pub id: InstanceId,
     pub class: Class,
+    /// Arbitrary Roblox class name for simulated services. `Class` only
+    /// models the GUI subset, so services use this instead of `Class::Unknown`.
+    pub class_name: Option<String>,
     pub name: String,
     pub parent: Option<InstanceId>,
     pub children: Vec<InstanceId>,
@@ -458,6 +461,7 @@ impl Tree {
             Node {
                 id: root_id,
                 class: Class::ScreenGui,
+                class_name: None,
                 name: "Game".to_string(),
                 parent: None,
                 children: Vec::new(),
@@ -502,6 +506,7 @@ impl Tree {
             Node {
                 id,
                 class,
+                class_name: None,
                 name: node_name,
                 parent: None,
                 children: Vec::new(),

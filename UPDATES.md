@@ -1,5 +1,18 @@
 # UPDATES
 
+## 1.1.40
+
+### [Rust host]
+
+- **补全 GetService 模拟**：`rust-host/src/bindings.rs` 为表型服务补齐 `Name`/`ClassName`/
+  `IsA`/`GetChildren`/`FindFirstChild`/`WaitForChild`/属性与标签等 Instance 通用 API，
+  并缓存服务对象保证身份稳定；`Workspace` 现在映射到真实的 `workspace` 全局。
+- **补齐服务专属 API**：`CollectionService`、`Debris`、`ContentProvider`、`HttpService`
+  增加 `GetTagged`/`AddItem`/`PreloadAsync`/`RequestAsync`；`rust-host/src/instance.rs`
+  让服务节点保留真实类名，`IsA` 能识别它们。
+- **新增回归测试**：`rust-host/tests/services.luau` 与 `rust-host/tests/run.sh` 校验服务
+  身份、类名、通用 API 与专属方法。
+
 ## 1.1.39
 
 ### [Executor]

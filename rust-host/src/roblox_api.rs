@@ -1982,6 +1982,40 @@ fn install_http_service(lua: &Lua, globals: &LuaTable) -> LuaResult<()> {
     )?;
 
     service.set(
+        "RequestAsync",
+        lua.create_function(|lua, args: LuaMultiValue| {
+            let values: Vec<LuaValue> = args.into_iter().collect();
+            let options = values.iter().find_map(|value| match value {
+                LuaValue::Table(table) => Some(table),
+                _ => None,
+            });
+            let url = options
+                .and_then(|table| table.get::<String>("Url").ok())
+                .unwrap_or_default();
+            match crate::net::http_get(&url) {
+                Ok(body) => {
+                    let response = lua.create_table()?;
+                    response.set("Success", true)?;
+                    response.set("StatusCode", 200)?;
+                    response.set("StatusMessage", "OK")?;
+                    response.set("Headers", lua.create_table()?)?;
+                    response.set("Body", String::from_utf8_lossy(&body).into_owned())?;
+                    Ok(LuaValue::Table(response))
+                }
+                Err(error) => {
+                    let response = lua.create_table()?;
+                    response.set("Success", false)?;
+                    response.set("StatusCode", 0)?;
+                    response.set("StatusMessage", error.to_string())?;
+                    response.set("Headers", lua.create_table()?)?;
+                    response.set("Body", "")?;
+                    Ok(LuaValue::Table(response))
+                }
+            }
+        })?,
+    )?;
+
+    service.set(
         "GenerateGUID",
         lua.create_function(|_, _: LuaMultiValue| {
             Ok(format!(

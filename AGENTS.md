@@ -109,8 +109,9 @@ node test/run.js
 - Filesystem functions are sandboxed to the workspace root (default
   `../workspace`): absolute paths and `..` escapes are rejected.
 - Services: `UserInputService`/`RunService`/`TweenService`/`HttpService`/
-  `Players` have bespoke tables (`_IY*` globals); everything else is a real
-  `Folder` instance under the tree root with per-service signals.
+  `Players` have bespoke tables (`_IY*` globals); signal-only services are
+  cached tables with the common Instance API; everything else is a real
+  tree instance that keeps its Roblox service class name.
 - The renderer prefers Vulkan/Metal/DX12 (`Backends::GL` is reachable only via
   `INHALER_BACKEND=gl` because EGL + NVIDIA + XWayland corrupts the swapchain).
   Exit goes through `std::process::exit(0)` to skip wgpu's EGL teardown, which

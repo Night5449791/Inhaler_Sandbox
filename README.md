@@ -157,6 +157,17 @@ InhalerExecutor.count()            -- 265, 23, 3
 Set `shared.InhalerExecutorAutoInstall = false` before loading to skip the
 automatic install.
 
+## GetService simulation
+
+The Rust host models real Roblox services: `game:GetService(name)` caches its
+result, keeps `Name`/`ClassName` as the service name, and exposes the common
+Instance API (`IsA`, `GetChildren`, `FindFirstChild`, `WaitForChild`,
+attributes, tags). `UserInputService`, `RunService`, `TweenService`,
+`HttpService` and `Players` keep their bespoke behaviour; `Workspace` resolves
+to the `workspace` global. Tree-backed services keep the service class name so
+`IsA('ReplicatedStorage')` works. Coverage is exercised by
+`rust-host/tests/services.luau`.
+
 ## MCP workflow
 
 With the `roblox-mcp` server connected to a client:
