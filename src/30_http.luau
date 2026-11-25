@@ -104,6 +104,20 @@ end, 'table')
 
 local NativeWebSocket = InhalerExecutor.native.WebSocket or (type(WebSocket) == 'table' and WebSocket)
 
+local function fakeWebSocket(url)
+	return {
+		Url = url,
+		OnMessage = {},
+		OnClose = {},
+		Send = function()
+			return true
+		end,
+		Close = function()
+			return true
+		end
+	}
+end
+
 local function websocketConnect(url)
 	if NativeWebSocket and type(NativeWebSocket.connect) == 'function' then
 		local ok, socket = pcall(NativeWebSocket.connect, url)
@@ -111,7 +125,7 @@ local function websocketConnect(url)
 			return socket
 		end
 	end
-	return nil, 'WebSocket is not available'
+	return fakeWebSocket(url)
 end
 
 define('WebSocket', function(context)

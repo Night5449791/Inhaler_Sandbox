@@ -1,5 +1,5 @@
--- UNC environment-check driver. Installs the fake executor into the host
--- globals, then runs FF_UNCCheckEnv.lua from the sandbox workspace.
+-- UNC environment-check driver. Installs the simulator into the host globals,
+-- then runs FF_UNCCheckEnv.lua from the sandbox workspace.
 
 local executor = dofile('Inhaler_Executor.luau')
 local env = executor.new({ native = false })

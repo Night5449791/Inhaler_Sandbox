@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// Runs the UNC environment check from Inhaler_Obfuscator against the fake
-// executor in the Rust host, then saves the combined output to a log file.
+// Runs the UNC environment check from Inhaler_Obfuscator against the simulator
+// in the Rust host, then saves the combined output to a log file.
 //
 //   node test/run_unc.js
 //   UNC_LOG=/tmp/custom.log UNC_TIMEOUT=120000 node test/run_unc.js

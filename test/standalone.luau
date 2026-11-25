@@ -72,7 +72,7 @@ check('core behavior without Roblox', function()
 	assert(env.base64encode('hello') == 'aGVsbG8=', 'base64')
 	assert(env.crypt.hash('abc', 'SHA256'):sub(1, 8) == 'ba7816bf', 'sha256')
 	assert(env.Duration.FromSeconds(90).Minutes == 1.5, 'duration')
-	assert(env.identifyexecutor() == 'Delta', 'identifyexecutor')
+	assert(env.identifyexecutor() == 'Standalone Luau Executor Simulator', 'identifyexecutor')
 
 	local signal = env.Signal.new()
 	local fired = false

@@ -170,7 +170,7 @@ define('loadfile', function(context)
 			if setfenv then
 				pcall(setfenv, fn, context.env)
 			end
-			return pcall(fn, ...)
+			return fn(...)
 		end
 	end
 end)

@@ -1,7 +1,7 @@
 # Inhaler_Executor
 
-A fake, pure-Luau executor environment that reproduces the Delta `1.0.745.1142`
-global surface documented in [`../../Luau_Executor_Func.md`](../../Luau_Executor_Func.md).
+独立的纯 Luau 执行器模拟器（standalone Luau Executor Simulator），复现
+[`../../Luau_Executor_Func.md`](../../Luau_Executor_Func.md) 记录的执行器全局面。
 
 It runs in two configurations:
 
@@ -9,7 +9,7 @@ It runs in two configurations:
    at all. Roblox-dependent functions degrade to neutral values instead of
    erroring.
 2. **Inside Roblox** (through an executor): when a native executor function
-   exists it is used (unless disabled), and every documented Delta name has a
+   exists it is used (unless disabled), and every documented name has a
    pure-Luau fallback, a stub, or an alias.
 
 ## Standalone usage
@@ -90,7 +90,7 @@ Aliases follow the doc's `rawequal` rules:
 | `src/50_instances.luau` | properties, metatables, signals, instance helpers |
 | `src/60_input_console.luau` | virtual input and console functions |
 | `src/70_crypto.luau` | Base64, `bit`, SHA-256, `crypt` |
-| `src/80_drawing.luau` | fake `Drawing` objects |
+| `src/80_drawing.luau` | simulated `Drawing` objects |
 | `src/90_libs.luau` | `Delta`, `Duration`, `Regex`, `Signal`, `Stopwatch`, misc |
 | `src/99_finalize.luau` | aliases, auto-stubs, `selftest()`, default install |
 | `build.js` | concatenates sources into `dist/` and runs `luau-compile` |
@@ -99,7 +99,7 @@ Aliases follow the doc's `rawequal` rules:
 | `test/prelude.luau` | minimal Roblox stubs for the second pass |
 | `test/audit.js` | reports stub/missing/alias coverage for `native = false` |
 | `test/run_unc.js` | runs the UNC environment check in the Rust host and writes `/tmp/opencode/unc_run.log` |
-| `test/unc_runner.luau` | installs the fake executor and drives the UNC case inside the host |
+| `test/unc_runner.luau` | installs the simulator and drives the UNC case inside the host |
 | `dist/Inhaler_Executor.luau` | generated single-file deliverable |
 
 ## Build and test
@@ -115,7 +115,7 @@ Both require `luau-compile` and `luau` on `PATH`. `dist/` is generated; edit
 
 ### UNC environment check
 
-Run the Obfuscator's UNC case against the fake executor in the Rust host:
+Run the Obfuscator's UNC case against the simulator in the Rust host:
 
 ```sh
 node test/run_unc.js
@@ -190,11 +190,11 @@ return capabilities
 
 ## Limitations
 
-Pure Luau cannot replicate executor internals. These are intentional fakes:
+Pure Luau cannot replicate executor internals. These behaviours are intentionally simulated:
 
 - `hookfunction`, `hookmetamethod`, `replaceclosure`, `hookproto` and `oth`
   record hook state but cannot redirect already-compiled call sites.
-- `getconnections` returns `{}` for real Roblox signals. Fake `Signal`
+- `getconnections` returns `{}` for real Roblox signals. Simulated `Signal`
   connections work. Native functions are preferred when available.
 - `cloneref` returns the input instance; pure Luau cannot create a distinct
   Instance reference that still passes Roblox API checks.
@@ -202,9 +202,10 @@ Pure Luau cannot replicate executor internals. These are intentional fakes:
   `__namecall` interception requires executor internals.
 - `rconsoleinput` is non-blocking and returns `''`; real executors wait for
   input.
-- AES (`crypt.encrypt`/`decrypt`), LZ4 and Zstd raise a clear "not implemented"
-  error. SHA-256 hashing and HMAC are real.
-- `crypt.hash`/`hmac` support SHA-256 only.
+- AES (`crypt.encrypt`/`decrypt`) and Zstd raise a clear "not implemented"
+  error. `lz4compress`/`lz4decompress` use a stored-block LZ4 representation
+  that round-trips without emitting matches.
+- `crypt.hash` supports SHA-256, SHA-1 and MD5; `crypt.hmac` supports SHA-256.
 - Clipboard, `queue_on_teleport`, and `messagebox` are in-memory/log-only.
 - `getconstants`, `getproto`, `getstack`, `readbinarystring`, `getpcd` are
   stubs returning empty/nil values.
@@ -212,8 +213,10 @@ Pure Luau cannot replicate executor internals. These are intentional fakes:
 - `Drawing` objects store properties only; nothing is rendered.
 - `Regex` translates a subset of PCRE (`\d \w \s`, captures, `.`, quantifiers)
   to Lua patterns. `{n,m}`, lookarounds and backreferences are unsupported.
-- `firetouchinterest` returns `false`; `firesignal` only fires fake `Signal`
+- `firetouchinterest` returns `false`; `firesignal` only fires simulated `Signal`
   objects.
+- `WebSocket.connect` returns a simulated socket when no native WebSocket is
+  available; it records `OnMessage`/`OnClose` tables and accepts `Send`/`Close`.
 - `getgc` approximates the GC by collecting functions, userdata (instances) and
   optionally tables from the environment; it is not a real heap walk.
 - `getallthreads` returns only the current thread; `getscriptthread`,
@@ -227,5 +230,5 @@ Pure Luau cannot replicate executor internals. These are intentional fakes:
   write. There is no hidden-property table in Roblox. `gethiddenprop`,
   `gethiddenprops` and `set_hidden_property` are aliases of these.
 - `getcustomasset` returns `rbxasset://<path>` without uploading the file.
-- The `debug` table in an installed environment receives the 14 Delta debug
+- The `debug` table in an installed environment receives the 14 spec debug
   extensions on a best-effort basis (only missing members are added).

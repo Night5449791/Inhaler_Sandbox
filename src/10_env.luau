@@ -81,7 +81,7 @@ define('getgc', function(context)
 				return gameInstance:GetDescendants()
 			end)
 
-			if ok then
+			if ok and type(result) == 'table' then
 				descendants = result
 			end
 		end
@@ -637,8 +637,8 @@ end)
 define('getupvalue', function(context)
 	return function(fn, index)
 		if type(debug.getupvalue) ~= 'function' then return nil end
-		local ok, value = pcall(debug.getupvalue, fn, index)
-		return ok and value or nil
+		local ok, name, value = pcall(debug.getupvalue, fn, index)
+		return ok and name ~= nil and value or nil
 	end
 end)
 
@@ -718,42 +718,46 @@ define('getinfo', function(context)
 			return nil
 		end
 
-		what = tostring(what or 's')
-		local info = {}
+		local info = {
+			source = '=[C]',
+			short_src = '=[C]',
+			what = 'Lua',
+			func = fn,
+			currentline = 0,
+			name = '?',
+			nups = 0,
+			numparams = 0,
+			is_vararg = 0
+		}
 
-		if what:find('s', 1, true) then
-			local ok, source = pcall(debug.info, fn, 's')
-			if ok then
-				info.source = source
-				info.short_src = source
-			end
+		local ok, source = pcall(debug.info, fn, 's')
+		if ok and type(source) == 'string' then
+			info.source = source
+			info.short_src = source
 		end
 
-		if what:find('l', 1, true) then
-			local ok, line = pcall(debug.info, fn, 'l')
-			if ok then
-				info.line = line
-				info.currentline = line
-			end
+		local okLine, line = pcall(debug.info, fn, 'l')
+		if okLine and type(line) == 'number' then
+			info.line = line
+			info.currentline = line
 		end
 
-		if what:find('n', 1, true) then
-			local ok, name = pcall(debug.info, fn, 'n')
-			if ok then
-				info.name = name
-			end
+		local okName, name = pcall(debug.info, fn, 'n')
+		if okName and type(name) == 'string' then
+			info.name = name
 		end
 
-		if what:find('f', 1, true) then
-			info.func = fn
+		local okArity, arity, isVararg = pcall(debug.info, fn, 'a')
+		if okArity then
+			info.arity = arity
+			info.numparams = tonumber(arity) or 0
+			info.is_vararg = isVararg and 1 or 0
 		end
 
-		if what:find('a', 1, true) then
-			local ok, arity, isVararg = pcall(debug.info, fn, 'a')
-			if ok then
-				info.arity = arity
-				info.is_vararg = isVararg
-			end
+		for index = 1, 200 do
+			local okUpvalue, upvalueName = pcall(debug.getupvalue, fn, index)
+			if not okUpvalue or upvalueName == nil then break end
+			info.nups = info.nups + 1
 		end
 
 		return info

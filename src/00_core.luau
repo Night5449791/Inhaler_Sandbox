@@ -1,16 +1,16 @@
--- Inhaler_Executor: a fake Delta-style Luau executor environment.
--- Spec: ../../Luau_Executor_Func.md (Delta 1.0.745.1142, 265 functions / 23 tables / 3 values).
+-- Inhaler_Executor: a standalone Luau Executor Simulator.
+-- Spec surface: ../../Luau_Executor_Func.md (265 functions / 23 tables / 3 values).
 -- The build script concatenates src/*.luau in filename order into dist/Inhaler_Executor.luau.
 
 local InhalerExecutor = {
 	Name = 'Inhaler_Executor',
-	Version = '1.1.37',
-	Emulates = 'Delta',
+	Version = '1.1.38',
+	Emulates = 'Standalone Luau Executor Simulator',
 	DeltaVersion = '1.0.745.1142',
 	DeltaVersionNum = 74500,
 	Identity = {
 		Name = 'Inhaler_Executor',
-		Version = '1.1.4'
+		Version = '1.1.38'
 	},
 	Registry = {},
 	Aliases = {},
@@ -80,7 +80,7 @@ do
 end
 
 -- Luau CLI: `task.spawn`/`task.defer`/`task.wait` do not exist, so route them
--- through coroutines. The fake executor never needs real scheduling.
+-- through coroutines. The simulator never needs real scheduling.
 local TaskLib = nil
 if HasTask then
 	TaskLib = task

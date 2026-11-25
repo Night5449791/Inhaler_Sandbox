@@ -2,9 +2,11 @@
 
 ## 1. What this project is
 
-`Inhaler_Executor` is a fake, pure-Luau Luau executor surface for testing
-executor-aware scripts inside Roblox. Its authoritative API reference is
-[`../../Luau_Executor_Func.md`](../../Luau_Executor_Func.md) (Delta `1.0.745.1142`).
+`Inhaler_Executor` 是一个独立的纯 Luau 执行器模拟器（standalone Luau Executor
+Simulator），用于在无 Roblox 全局的环境下测试执行器感知脚本，并在 Roblox 内提供
+同名全局面。权威 API 参考为
+[`../../Luau_Executor_Func.md`](../../Luau_Executor_Func.md)，兼容其 265 个函数、
+23 张表、3 个值的规格面。
 
 ## 2. Hard invariants
 
@@ -65,7 +67,7 @@ node test/run.js
   them. Do not add extra globals to the 265/23/3 surface.
 - Use tabs for indentation, single quotes for strings, and `local` everywhere.
 - Mark generated functions/tables with `InhalerExecutor.mark` through the
-  registry; do not let fakes be mistaken for native functions.
+  registry；不要把模拟实现误判为原生函数。
 
 ## 6. Testing
 

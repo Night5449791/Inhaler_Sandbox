@@ -109,7 +109,7 @@ jobs:
             mv "$file.wm" "$file"
           done
 
-      - name: Run real Inhaler V4 loader in simulated executor
+      - name: Run real Inhaler V4 loader in standalone simulator
         run: |
           cd rust-host
           output=$(xvfb-run -a ./target/debug/inhaler_host shot scripts/run_inhaler_v4.luau --out /tmp/inhaler-v4.png --frames 10 2>&1)
@@ -119,7 +119,7 @@ jobs:
             exit 1
           }
 
-      - name: Run ArylicHub single file in simulated executor
+      - name: Run ArylicHub single file in standalone simulator
         run: |
           cd rust-host
           output=$(xvfb-run -a ./target/debug/inhaler_host shot scripts/run_arylic.luau --out /tmp/arylic.png --frames 5 2>&1)

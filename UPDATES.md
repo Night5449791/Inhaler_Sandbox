@@ -1,5 +1,18 @@
 # UPDATES
 
+## 1.1.38
+
+### [Executor]
+
+- **重定位为独立 Luau 执行器模拟器**：`src/00_core.luau` 的 `identifyexecutor()` 现在返回
+  `Standalone Luau Executor Simulator` 及自身版本；同步更新 `src/99_finalize.luau`、
+  `test/standalone.luau`、`build.js`、`README.md`、`AGENTS.md` 与 CI 文案。
+- **扩充加密与压缩能力**：`src/70_crypto.luau` 新增 SHA-1、MD5 哈希、LZ4 存储块压缩
+  与 `crypt.base64_encode`/`base64_decode` 别名。
+- **补齐反射与脚本行为**：`src/10_env.luau` 修正 `getupvalue` 返回值、`debug.getinfo` 字段
+  与 `getgc` 类型守卫；`src/20_fs.luau` 的 `loadfile` 直接返回 chunk；
+  `src/30_http.luau` 的 `WebSocket.connect` 提供模拟 socket。
+
 ## 1.1.37
 
 ### [Executor]

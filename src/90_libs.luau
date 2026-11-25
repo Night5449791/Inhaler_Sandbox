@@ -1,4 +1,4 @@
--- Delta-style library tables and miscellaneous executor functions.
+-- Simulated library tables and miscellaneous executor functions.
 
 local function define(name, provider, kind)
 	InhalerExecutor.define(name, provider, kind)
@@ -554,13 +554,13 @@ end, 'value')
 
 define('identifyexecutor', function(context)
 	return function()
-		return InhalerExecutor.Emulates, InhalerExecutor.DeltaVersion
+		return InhalerExecutor.Emulates, InhalerExecutor.Version
 	end
 end)
 
 define('getexecutorname', function(context)
 	return function()
-		return InhalerExecutor.Emulates, InhalerExecutor.DeltaVersion
+		return InhalerExecutor.Emulates, InhalerExecutor.Version
 	end
 end)
 

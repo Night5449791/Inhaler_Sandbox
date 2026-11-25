@@ -1,4 +1,4 @@
--- Fake Drawing API: objects are Lua tables registered in DrawingObjects so
+-- Simulated Drawing API: objects are Lua tables registered in DrawingObjects so
 -- isrenderobj / getrenderproperty / setrenderproperty work on them.
 
 local DrawingObjects = InhalerExecutor.DrawingObjects

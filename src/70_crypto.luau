@@ -1,5 +1,5 @@
 -- Base64, bit32-backed bit library, and the crypt table.
--- Everything here is pure Luau so the fake executor works without native support.
+-- Everything here is pure Luau so the simulator works without native support.
 
 local bit32lib = bit32
 if type(bit32lib) ~= 'table' then
@@ -292,6 +292,178 @@ local function sha256(message)
 	return digest
 end
 
+local function padMessage(message, little)
+	local bytes = {string.byte(message, 1, #message)}
+	local bitLength = #message * 8
+
+	bytes[#bytes + 1] = 0x80
+	while (#bytes % 64) ~= 56 do
+		bytes[#bytes + 1] = 0
+	end
+
+	local high = math.floor(bitLength / 4294967296)
+	local low = bitLength % 4294967296
+
+	if little then
+		for _, shift in ipairs({0, 8, 16, 24}) do
+			bytes[#bytes + 1] = math.floor(low / 2 ^ shift) % 256
+		end
+		for _, shift in ipairs({0, 8, 16, 24}) do
+			bytes[#bytes + 1] = math.floor(high / 2 ^ shift) % 256
+		end
+	else
+		for _, shift in ipairs({24, 16, 8, 0}) do
+			bytes[#bytes + 1] = math.floor(high / 2 ^ shift) % 256
+		end
+		for _, shift in ipairs({24, 16, 8, 0}) do
+			bytes[#bytes + 1] = math.floor(low / 2 ^ shift) % 256
+		end
+	end
+
+	return bytes
+end
+
+local SHA1_K = {0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xca62c1d6}
+
+local function sha1(message)
+	local bytes = padMessage(message, false)
+	local h0, h1, h2, h3, h4 = 0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0
+	local words = {}
+
+	for offset = 1, #bytes, 64 do
+		for index = 0, 15 do
+			local base = offset + index * 4
+			words[index] = bytes[base] * 16777216 + bytes[base + 1] * 65536 + bytes[base + 2] * 256 + bytes[base + 3]
+		end
+
+		for index = 16, 79 do
+			local mixed = bxor(words[index - 3], words[index - 8], words[index - 14], words[index - 16])
+			words[index] = bor(lshift(mixed, 1), rshift(mixed, 31))
+		end
+
+		local a, b, c, d, e = h0, h1, h2, h3, h4
+		for index = 0, 79 do
+			local f, k
+			if index < 20 then
+				f = bxor(band(b, c), band(bnot(b), d))
+			elseif index < 40 then
+				f = bxor(b, c, d)
+			elseif index < 60 then
+				f = bor(band(b, c), band(b, d), band(c, d))
+			else
+				f = bxor(b, c, d)
+			end
+			k = SHA1_K[math.floor(index / 20) + 1]
+
+			local temp = add32(bor(lshift(a, 5), rshift(a, 27)), f, e, k, words[index])
+			e, d, c, b, a = d, c, rrotate(b, 2), a, temp
+		end
+
+		h0, h1, h2, h3, h4 = add32(h0, a), add32(h1, b), add32(h2, c), add32(h3, d), add32(h4, e)
+	end
+
+	return string.format('%08x%08x%08x%08x%08x', h0, h1, h2, h3, h4)
+end
+
+local MD5_K = {}
+for index = 1, 64 do
+	MD5_K[index] = math.floor(math.abs(math.sin(index)) * 4294967296) % 4294967296
+end
+
+local MD5_SHIFT = {
+	7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+	5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+	4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+	6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+}
+
+local function md5(message)
+	local bytes = padMessage(message, true)
+	local h0, h1, h2, h3 = 0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476
+
+	for offset = 1, #bytes, 64 do
+		local words = {}
+		for index = 0, 15 do
+			local base = offset + index * 4
+			words[index] = bytes[base] + bytes[base + 1] * 256 + bytes[base + 2] * 65536 + bytes[base + 3] * 16777216
+		end
+
+		local a, b, c, d = h0, h1, h2, h3
+		for index = 0, 63 do
+			local f, g
+			if index < 16 then
+				f, g = bor(band(b, c), band(bnot(b), d)), index
+			elseif index < 32 then
+				f, g = bor(band(b, d), band(c, bnot(d))), (5 * index + 1) % 16
+			elseif index < 48 then
+				f, g = bxor(b, c, d), (3 * index + 5) % 16
+			else
+				f, g = bxor(c, bor(b, bnot(d))), (7 * index) % 16
+			end
+
+			local nextValue = add32(a, f, MD5_K[index + 1], words[g])
+			local rotated = bor(lshift(nextValue, MD5_SHIFT[index + 1]), rshift(nextValue, 32 - MD5_SHIFT[index + 1]))
+			b = add32(b, rotated)
+			a, b, c, d = d, b, a, c
+		end
+
+		h0, h1, h2, h3 = add32(h0, a), add32(h1, b), add32(h2, c), add32(h3, d)
+	end
+
+	local digest = {
+		string.char(h0 % 256, math.floor(h0 / 256) % 256, math.floor(h0 / 65536) % 256, math.floor(h0 / 16777216) % 256),
+		string.char(h1 % 256, math.floor(h1 / 256) % 256, math.floor(h1 / 65536) % 256, math.floor(h1 / 16777216) % 256),
+		string.char(h2 % 256, math.floor(h2 / 256) % 256, math.floor(h2 / 65536) % 256, math.floor(h2 / 16777216) % 256),
+		string.char(h3 % 256, math.floor(h3 / 256) % 256, math.floor(h3 / 65536) % 256, math.floor(h3 / 16777216) % 256)
+	}
+	local hex = {}
+	local raw = table.concat(digest)
+	for index = 1, #raw do
+		hex[#hex + 1] = string.format('%02x', raw:byte(index))
+	end
+	return table.concat(hex)
+end
+
+-- Stored-block LZ4: a token with the literal length, optional length bytes,
+-- then the payload verbatim. No matches are emitted, so it always round-trips.
+local function lz4Compress(data)
+	data = tostring(data)
+
+	local out = {string.char(math.min(#data, 15) * 16)}
+	local remaining = #data >= 15 and (#data - 15) or 0
+	while remaining >= 255 do
+		out[#out + 1] = string.char(255)
+		remaining = remaining - 255
+	end
+	if remaining > 0 then
+		out[#out + 1] = string.char(remaining)
+	end
+	out[#out + 1] = data
+
+	return table.concat(out)
+end
+
+local function lz4Decompress(data)
+	data = tostring(data)
+	if #data == 0 then return '' end
+
+	local token = data:byte(1)
+	local literalLength = math.floor(token / 16)
+	local position = 2
+
+	if literalLength == 15 then
+		while true do
+			local byte = data:byte(position)
+			if not byte then return nil, 'Inhaler_Executor: invalid LZ4 block' end
+			literalLength = literalLength + byte
+			position = position + 1
+			if byte ~= 255 then break end
+		end
+	end
+
+	return data:sub(position, position + literalLength - 1)
+end
+
 local function hexToBytes(hex)
 	return (hex:gsub('%x%x', function(byte)
 		return string.char(tonumber(byte, 16))
@@ -348,9 +520,13 @@ local CryptTable = {
 
 		if algorithm == 'SHA256' then
 			return sha256(data)
+		elseif algorithm == 'SHA1' then
+			return sha1(data)
+		elseif algorithm == 'MD5' then
+			return md5(data)
 		end
 
-		error('Inhaler_Executor: unsupported hash algorithm '..algorithm..' (SHA256 only)', 2)
+		error('Inhaler_Executor: unsupported hash algorithm '..algorithm..' (SHA256, SHA1, MD5 only)', 2)
 	end,
 	hmac = function(key, data, algorithm)
 		algorithm = tostring(algorithm or 'SHA256'):upper():gsub('%-', '')
@@ -384,11 +560,19 @@ local CryptTable = {
 	base64decode = function(data)
 		return base64Decode(data)
 	end,
-	lz4compress = function()
-		error('Inhaler_Executor: lz4 compression is not implemented', 2)
+	base64_encode = function(data)
+		return base64Encode(data)
 	end,
-	lz4decompress = function()
-		error('Inhaler_Executor: lz4 decompression is not implemented', 2)
+	base64_decode = function(data)
+		return base64Decode(data)
+	end,
+	lz4compress = function(data)
+		return lz4Compress(data)
+	end,
+	lz4decompress = function(data)
+		local result, err = lz4Decompress(data)
+		if not result then error(err, 2) end
+		return result
 	end
 }
 
@@ -403,19 +587,27 @@ local function unsupported(name)
 end
 
 define('lz4compress', function(context)
-	return unsupported('lz4compress')
+	return lz4Compress
 end)
 
 define('lz4_compress', function(context)
-	return unsupported('lz4_compress')
+	return lz4Compress
 end)
 
 define('lz4decompress', function(context)
-	return unsupported('lz4decompress')
+	return function(data)
+		local result, err = lz4Decompress(data)
+		if not result then error(err, 2) end
+		return result
+	end
 end)
 
 define('lz4_decompress', function(context)
-	return unsupported('lz4_decompress')
+	return function(data)
+		local result, err = lz4Decompress(data)
+		if not result then error(err, 2) end
+		return result
+	end
 end)
 
 define('zstdcompress', function(context)
