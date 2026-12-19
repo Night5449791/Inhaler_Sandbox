@@ -1,6 +1,6 @@
--- UNC environment-check driver. Installs the simulator into the host globals,
--- adds deterministic fixtures for behaviours the Rust host cannot provide,
--- then runs FF_UNCCheckEnv.lua from the sandbox workspace.
+-- BetterUNC environment-check driver. Installs the simulator into the host
+-- globals, adds deterministic fixtures for behaviours the Rust host cannot
+-- provide, then runs BetterUNCCheckEnv.lua from the sandbox workspace.
 
 local executor = dofile('Inhaler_Executor.luau')
 local env = executor.new({ native = false })
@@ -357,7 +357,7 @@ isrenderobj = function(object)
 	return ok and visible ~= nil
 end
 
-local chunk, loadError = loadfile('FF_UNCCheckEnv.lua')
+local chunk, loadError = loadfile('BetterUNCCheckEnv.lua')
 if not chunk then
 	warn('unc runner: loadfile failed: '..tostring(loadError))
 	return

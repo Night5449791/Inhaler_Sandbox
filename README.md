@@ -98,8 +98,9 @@ Aliases follow the doc's `rawequal` rules:
 | `test/standalone.luau` | standalone Luau test, no Roblox globals |
 | `test/prelude.luau` | minimal Roblox stubs for the second pass |
 | `test/audit.js` | reports stub/missing/alias coverage for `native = false` |
-| `test/run_unc.js` | runs the UNC environment check in the Rust host and writes `/tmp/opencode/unc_run.log` |
-| `test/unc_runner.luau` | installs the simulator and drives the UNC case inside the host |
+| `test/BetterUNCCheckEnv.lua` | vendored BetterUNC environment check script |
+| `test/run_unc.js` | runs the BetterUNC environment check in the Rust host and writes `/tmp/opencode/unc_run.log` |
+| `test/unc_runner.luau` | installs the simulator and drives BetterUNC inside the host |
 | `dist/Inhaler_Executor.luau` | generated single-file deliverable |
 
 ## Build and test
@@ -113,9 +114,10 @@ luau test/standalone.luau   # standalone pass only
 Both require `luau-compile` and `luau` on `PATH`. `dist/` is generated; edit
 `src/*.luau` only.
 
-### UNC environment check
+### BetterUNC environment check
 
-Run the Obfuscator's UNC case against the simulator in the Rust host:
+Run the BetterUNC check (`test/BetterUNCCheckEnv.lua`) against the simulator in
+the Rust host:
 
 ```sh
 node test/run_unc.js
