@@ -68,7 +68,7 @@
       "t": 1000
     }
   ],
-  "level": "unverified",
+  "level": "suspicious",
   "network": [
     {
       "allowed": false,
@@ -241,7 +241,9 @@
     },
     "truncated": false
   },
-  "urls": {},
-  "verdict": "",
+  "urls": [
+    "https://example.invalid/x"
+  ],
+  "verdict": "SUSPICIOUS: the script performs suspicious actions (3 findings).",
   "warns": {}
 }

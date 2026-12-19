@@ -1781,4 +1781,30 @@ report.stats = {
 if #report.findings == 0 then
 	addFinding("clean", "no suspicious sandbox calls recorded", "info")
 end
+-- Derive LuaLifter-style verdict/level and URL list.
+local hasDanger, hasSuspicious = false, false
+for _, f in ipairs(report.findings) do
+	if f.severity == "malicious" then
+		hasDanger = true
+	elseif f.severity == "suspicious" then
+		hasSuspicious = true
+	end
+end
+local seenUrls = {}
+for _, n in ipairs(report.network) do
+	if n.url and not seenUrls[n.url] then
+		seenUrls[n.url] = true
+		htable.insert(report.urls, n.url)
+	end
+end
+if hasDanger then
+	report.level = "danger"
+	report.verdict = "DANGER: the script performs high-risk actions (" .. #report.findings .. " findings)."
+elseif hasSuspicious then
+	report.level = "suspicious"
+	report.verdict = "SUSPICIOUS: the script performs suspicious actions (" .. #report.findings .. " findings)."
+else
+	report.level = "clean"
+	report.verdict = "CLEAN: no suspicious behaviour was recorded (" .. #report.findings .. " findings)."
+end
 fs.writeFile(cfg.outPath, serde.encode("json", report, true))
