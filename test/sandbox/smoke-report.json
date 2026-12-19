@@ -1,0 +1,248 @@
+{
+  "clipboard": {},
+  "devirt": {
+    "coverage": "",
+    "engine": "",
+    "hub": {
+      "compiles": false,
+      "functions": 0,
+      "modules": 0,
+      "places_not_lifted": 0,
+      "program": "",
+      "traced": 0
+    },
+    "script": "",
+    "script_truncated": false,
+    "status": "not_started",
+    "target_note": "local Lune sandbox; no VM lifting performed",
+    "verified": false,
+    "verify_note": "local replay only; behaviour is recorded, not lifted"
+  },
+  "elapsedMs": 0,
+  "engine": "our-sandbox (Lune fake-Roblox)",
+  "errors": {},
+  "files": {
+    "x.txt": 5
+  },
+  "findings": [
+    {
+      "detail": "HTTP POST https://example.invalid/x answered by sandbox (no real request)",
+      "seq": 2,
+      "severity": "info",
+      "source": "sandbox",
+      "tag": "network_mock"
+    },
+    {
+      "detail": "writefile(x.txt, 5 bytes) — sandboxed in memory",
+      "seq": 3,
+      "severity": "suspicious",
+      "source": "sandbox",
+      "tag": "filesystem"
+    },
+    {
+      "detail": "loadstring compiled 12 bytes (ca5bed0bb7df…)",
+      "seq": 4,
+      "severity": "info",
+      "source": "sandbox",
+      "tag": "dynamic_code"
+    }
+  ],
+  "follow": {
+    "enabled": false,
+    "fetched": {},
+    "http": {},
+    "live": false,
+    "refused": {},
+    "servers": {}
+  },
+  "is_obscura": false,
+  "layers": [
+    {
+      "bytes": 12,
+      "index": 1,
+      "kind": "layer",
+      "name": "smoke-layer",
+      "preview": "return 1 + 1",
+      "seq": 4,
+      "sha256": "ca5bed0bb7dfb8e5a51b5125d9a8c665b815715655bbb98ed3e9f2c0b8b5b0a9",
+      "t": 1000
+    }
+  ],
+  "level": "unverified",
+  "network": [
+    {
+      "allowed": false,
+      "host": "example.invalid",
+      "kind": "http",
+      "method": "POST",
+      "requestBodyBytes": 2,
+      "responseBytes": 0,
+      "seq": 2,
+      "simulated": true,
+      "status": 200,
+      "t": 1000,
+      "url": "https://example.invalid/x"
+    }
+  ],
+  "ok": true,
+  "prints": [
+    {
+      "seq": 1,
+      "t": 0,
+      "text": "hello\ttable\tVector3"
+    },
+    {
+      "seq": 5,
+      "t": 0,
+      "text": "chunk\t2"
+    }
+  ],
+  "run": {
+    "cut_short": false,
+    "mode": "quick",
+    "total_ms": 0
+  },
+  "sandbox": {
+    "completed": false,
+    "executor": "builtin-fakes",
+    "executorErrors": {
+      "loadError": "error requiring module \"../dist/Inhaler_Executor\": could not resolve child component \"dist\""
+    },
+    "failed": false,
+    "follow": false,
+    "handlerRuns": 3,
+    "mode": "mock",
+    "prints": [
+      "hello\ttable\tVector3",
+      "chunk\t2"
+    ],
+    "remote_code": {},
+    "timeline": [
+      {
+        "count": 1,
+        "flagged": false,
+        "kind": "print",
+        "seq": 1,
+        "t": 0,
+        "text": "hello\ttable\tVector3"
+      },
+      {
+        "count": 1,
+        "flagged": false,
+        "kind": "http",
+        "seq": 2,
+        "t": 0,
+        "text": "https://example.invalid/x"
+      },
+      {
+        "count": 1,
+        "flagged": true,
+        "kind": "writefile",
+        "seq": 3,
+        "t": 0,
+        "text": "x.txt"
+      },
+      {
+        "count": 1,
+        "flagged": false,
+        "kind": "layer",
+        "layer": 1,
+        "seq": 4,
+        "t": 0,
+        "text": "layer"
+      },
+      {
+        "count": 1,
+        "flagged": false,
+        "kind": "print",
+        "seq": 5,
+        "t": 0,
+        "text": "chunk\t2"
+      }
+    ],
+    "virtualClock": true
+  },
+  "signals": {},
+  "source": {
+    "bytes": 339,
+    "kind": "source",
+    "name": "smoke.lua",
+    "sha256": "08bba892c798270376ae7ecc625ed3231571b59008bfaf5a0bd6f1ac68f57e9c"
+  },
+  "stats": {
+    "connections": 0,
+    "events": 5,
+    "files": 0,
+    "layers": 1,
+    "network": 1,
+    "prints": 2,
+    "signals": 15,
+    "warns": 0
+  },
+  "status": "ok",
+  "trace": [
+    {
+      "kind": "print",
+      "seq": 1,
+      "t": 1000,
+      "text": "hello\ttable\tVector3"
+    },
+    {
+      "allowed": false,
+      "host": "example.invalid",
+      "kind": "http",
+      "method": "POST",
+      "requestBodyBytes": 2,
+      "responseBytes": 0,
+      "seq": 2,
+      "simulated": true,
+      "status": 200,
+      "t": 1000,
+      "url": "https://example.invalid/x"
+    },
+    {
+      "append": false,
+      "bytes": 5,
+      "kind": "writefile",
+      "path": "x.txt",
+      "seq": 3,
+      "t": 1000
+    },
+    {
+      "bytes": 12,
+      "index": 1,
+      "kind": "layer",
+      "name": "smoke-layer",
+      "preview": "return 1 + 1",
+      "seq": 4,
+      "sha256": "ca5bed0bb7dfb8e5a51b5125d9a8c665b815715655bbb98ed3e9f2c0b8b5b0a9",
+      "t": 1000
+    },
+    {
+      "kind": "print",
+      "seq": 5,
+      "t": 1000,
+      "text": "chunk\t2"
+    }
+  ],
+  "traceTruncated": false,
+  "trace_code": {
+    "remotes": {},
+    "script": "",
+    "statements": 0,
+    "stats": {
+      "calls": 0,
+      "handlers": 0,
+      "instances": 0,
+      "loops": 0,
+      "property_sets": 0,
+      "steps_dropped": 0,
+      "steps_recorded": 0,
+      "steps_shown": 0
+    },
+    "truncated": false
+  },
+  "urls": {},
+  "verdict": "",
+  "warns": {}
+}
