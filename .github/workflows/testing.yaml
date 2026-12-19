@@ -43,10 +43,10 @@ jobs:
 
       - name: Install Lune
         env:
-          LUNE_VERSION: '0.11.1'
+          LUNE_VERSION: '0.11.2'
         run: |
           set -euo pipefail
-          curl -fsSL "https://github.com/filiptibell/lune/releases/download/v${LUNE_VERSION}/lune-x86_64-unknown-linux-gnu.zip" -o /tmp/lune.zip
+          curl -fsSL "https://github.com/lune-org/lune/releases/download/v${LUNE_VERSION}/lune-${LUNE_VERSION}-linux-x86_64.zip" -o /tmp/lune.zip
           unzip -q /tmp/lune.zip -d /tmp/lune
           sudo find /tmp/lune -type f -name lune -exec install -m0755 {} /usr/local/bin/lune \;
           command -v lune

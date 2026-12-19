@@ -104,10 +104,9 @@
   },
   "sandbox": {
     "completed": false,
-    "executor": "builtin-fakes",
-    "executorErrors": {
-      "loadError": "error requiring module \"../dist/Inhaler_Executor\": could not resolve child component \"dist\""
-    },
+    "executor": "Inhaler_Executor",
+    "executorErrors": {},
+    "executorVersion": "1.1.40",
     "failed": false,
     "follow": false,
     "handlerRuns": 3,

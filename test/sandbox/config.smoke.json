@@ -3,7 +3,7 @@
   "outPath": "smoke-report.json",
   "network": "mock",
   "follow": false,
-  "executorPath": "../dist/Inhaler_Executor",
+  "executorPath": "../../dist/Inhaler_Executor",
   "maxEvents": 500,
   "maxLayers": 4,
   "maxPrints": 50,
