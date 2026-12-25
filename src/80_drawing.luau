@@ -10,9 +10,9 @@ end
 local Fonts = {
 	UI = 0,
 	System = 1,
-	SystemBold = 2,
-	Plex = 3,
-	Monospace = 4,
+	Plex = 2,
+	Monospace = 3,
+	SystemBold = 4,
 	Gotham = 5,
 	GothamBold = 6,
 	GothamBlack = 7,

@@ -213,7 +213,8 @@ define('iscclosure', function(context)
 		if type(debug.info) == 'function' then
 			local ok, source = pcall(debug.info, fn, 's')
 			if ok and source ~= nil then
-				return State.NewC[fn] == true or source:sub(1, 1) == '['
+				local isStringChunk = source:sub(1, 7) == '[string'
+				return State.NewC[fn] == true or (source:sub(1, 1) == '[' and not isStringChunk)
 			end
 		end
 

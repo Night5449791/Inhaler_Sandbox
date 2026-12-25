@@ -6,12 +6,14 @@ on:
       - 'src/**'
       - 'dist/**'
       - 'test/**'
+      - 'build.luau'
       - '.github/workflows/testing.yaml'
   pull_request:
     paths:
       - 'src/**'
       - 'dist/**'
       - 'test/**'
+      - 'build.luau'
       - '.github/workflows/testing.yaml'
   workflow_dispatch:
 
@@ -23,23 +25,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install Luau
-        env:
-          LUAU_VERSION: '0.747'
-        run: |
-          set -euo pipefail
-          curl -fsSL "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip" -o /tmp/luau.zip
-          unzip -q /tmp/luau.zip -d /tmp/luau
-          sudo find /tmp/luau -type f -name luau -exec install -m0755 {} /usr/local/bin/luau \;
-          sudo find /tmp/luau -type f -name luau-compile -exec install -m0755 {} /usr/local/bin/luau-compile \;
-          command -v luau
-          command -v luau-compile
 
       - name: Install Lune
         env:
@@ -53,31 +38,17 @@ jobs:
           lune --version
 
       - name: Build executor
-        run: |
-          luau-compile --version || true
-          node build.js
+        run: lune run build.luau
 
       - name: Core executor tests
-        run: node test/run.js
-
-      - name: Sandbox parse check
-        run: luau-compile --only-parse test/sandbox/sandbox.luau
+        run: lune run test/run.luau
 
       - name: Sandbox smoke test
         working-directory: test/sandbox
         run: |
           lune run sandbox.luau config.smoke.json
           test -f smoke-report.json
-          node -e '
-            const fs = require("fs");
-            const r = JSON.parse(fs.readFileSync("smoke-report.json", "utf8"));
-            if (!r.ok || r.status !== "ok") throw new Error("sandbox status: " + r.status);
-            if (!r.devirt || !r.findings || !r.follow || !r.layers || !r.run || !r.sandbox || !r.trace_code || !r.urls || !r.verdict || !r.level) {
-              throw new Error("missing LuaLifter-compatible report fields");
-            }
-            if (!r.sandbox.timeline || r.sandbox.timeline.length === 0) throw new Error("empty sandbox timeline");
-            console.log("sandbox report ok:", r.level, r.layers.length, "layers", r.sandbox.timeline.length, "events");
-          '
+          lune run check_report.luau
 
       - name: Upload sandbox report
         if: always()

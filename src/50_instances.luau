@@ -270,7 +270,7 @@ end)
 
 define('isrenderobj', function(context)
 	return function(object)
-		return DrawingObjects[object] == true or type(object) == 'userdata'
+		return DrawingObjects[object] == true
 	end
 end)
 

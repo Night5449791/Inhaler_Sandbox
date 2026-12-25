@@ -487,10 +487,15 @@ define('getscriptbytecode', function(context)
 
 		local closure = env.getscriptclosure(script)
 		if closure then
-			return env.getfunctionbytecode(closure)
+			local bytecode = env.getfunctionbytecode(closure)
+			if type(bytecode) == 'string' and bytecode ~= '' then
+				return bytecode
+			end
 		end
 
-		return source
+		-- Without string.dump (Lune) expose a non-loadable pseudo-bytecode
+		-- carrying the source so hashes still reflect edits.
+		return '\27'..source
 	end
 end)
 

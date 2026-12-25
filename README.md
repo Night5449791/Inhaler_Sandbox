@@ -5,20 +5,23 @@
 
 It runs in two configurations:
 
-1. **Standalone Luau** (primary): the plain `luau` CLI, with no Roblox globals
-   at all. Roblox-dependent functions degrade to neutral values instead of
-   erroring.
+1. **Standalone Luau** (primary): plain Luau with no Roblox globals at all,
+   run through [Lune](https://lune-org.github.io/docs). Roblox-dependent
+   functions degrade to neutral values instead of erroring.
 2. **Inside Roblox** (through an executor): when a native executor function
    exists it is used (unless disabled), and every documented name has a
    pure-Luau fallback, a stub, or an alias.
 
+All tooling in this repository is pure Luau running on Lune. There is no Node,
+npm, Rust or separate Luau CLI requirement.
+
 ## Standalone usage
 
 ```sh
-luau -a dist/Inhaler_Executor.luau      # or require it from another chunk
+lune run test/standalone.luau
 ```
 
-```lua
+```luau
 local InhalerExecutor = require('./dist/Inhaler_Executor')
 
 local env = InhalerExecutor.new({native = false})
@@ -27,7 +30,7 @@ print(env.Duration.FromSeconds(90).Minutes) -- 1.5
 print(InhalerExecutor.selftest().ok)      -- true
 ```
 
-What is different in the CLI:
+What is different in standalone mode:
 
 - `getgenv()` / `getrenv()` resolve to the (read-only) `_G` table;
   `InhalerExecutor.genv` and `InhalerExecutor.renv` expose them directly.
@@ -44,23 +47,12 @@ What is different in the CLI:
   refer to globals directly (they are injected into `_G` when it is writable,
   which is the case in Roblox).
 
-## Rust host (`rust-host/`)
+## Pure Lune tooling
 
-A Rust binary that embeds Luau directly and renders **both** `Drawing` objects
-and script-created GUIs with wgpu — real `Instance` objects, real click events,
-no Luau-side simulation:
-
-```sh
-cd rust-host
-cargo run --release -- run examples/host_demo.luau     # interactive window
-cargo run --release -- shot examples/host_demo.luau --out demo.png
-./tests/run.sh                                         # headless test suite
-```
-
-`Instance.new`, `Parent`/`Size`/`Position`, `UICorner`/`UIListLayout`/`UIStroke`,
-`TextButton:Connect("MouseButton1Click", fn)` and a sandboxed filesystem
-(`readfile`/`writefile`/… rooted at `../workspace`) all work. See
-[`rust-host/README.md`](rust-host/README.md) for the full API and limitations.
+`build.luau`, `test/run.luau`, `test/audit.luau`, `test/standalone.luau` and
+`test/unc_runner.luau` all require only Lune (`>= 0.11`). The BetterUNC harness
+uses `@lune/roblox` datatypes and table-backed fake instances, so it needs no
+native host process.
 
 ## Surface
 
@@ -93,47 +85,48 @@ Aliases follow the doc's `rawequal` rules:
 | `src/80_drawing.luau` | simulated `Drawing` objects |
 | `src/90_libs.luau` | `Delta`, `Duration`, `Regex`, `Signal`, `Stopwatch`, misc |
 | `src/99_finalize.luau` | aliases, auto-stubs, `selftest()`, default install |
-| `build.js` | concatenates sources into `dist/` and runs `luau-compile` |
-| `test/run.js` | runs both test passes (standalone + stubbed Roblox) |
+| `build.luau` | concatenates sources into `dist/` and validates with `@lune/luau` |
+| `test/run.luau` | runs both test passes (standalone + stubbed Roblox) |
 | `test/standalone.luau` | standalone Luau test, no Roblox globals |
 | `test/prelude.luau` | minimal Roblox stubs for the second pass |
-| `test/audit.js` | reports stub/missing/alias coverage for `native = false` |
+| `test/audit.luau` | reports stub/missing/alias coverage for `native = false` |
 | `test/BetterUNCCheckEnv.lua` | vendored BetterUNC environment check script |
-| `test/run_unc.js` | runs the BetterUNC environment check in the Rust host and writes `/tmp/opencode/unc_run.log` |
-| `test/unc_runner.luau` | installs the simulator and drives BetterUNC inside the host |
+| `test/unc_runner.luau` | pure-Lune Roblox-like environment that installs the simulator and runs BetterUNC |
+| `test/sandbox/check_report.luau` | validates the sandbox smoke-test report |
 | `dist/Inhaler_Executor.luau` | generated single-file deliverable |
 
 ## Build and test
 
 ```sh
-node build.js        # writes dist/Inhaler_Executor.luau, validates bytecode
-node test/run.js     # rebuilds, then runs both test passes
-luau test/standalone.luau   # standalone pass only
+lune run build.luau              # writes dist/Inhaler_Executor.luau, validates compile
+lune run test/run.luau           # rebuilds, then runs both test passes
+lune run test/standalone.luau    # standalone pass only
+lune run test/audit.luau         # stub/missing/alias audit
 ```
 
-Both require `luau-compile` and `luau` on `PATH`. `dist/` is generated; edit
-`src/*.luau` only.
+Only `lune` is required. `dist/` is generated; edit `src/*.luau` only.
 
 ### BetterUNC environment check
 
 Run the BetterUNC check (`test/BetterUNCCheckEnv.lua`) against the simulator in
-the Rust host:
+the pure-Lune fake environment:
 
 ```sh
-node test/run_unc.js
+lune run test/unc_runner.luau
 ```
 
-It rebuilds `dist/`, prepares a temporary sandbox workspace, runs
-`inhaler_host run ... --workspace`, and saves stdout + stderr to
-`/tmp/opencode/unc_run.log` (override with `UNC_LOG`). The summary lines are
-also printed to the terminal. `UNC_CASE`, `UNC_TIMEOUT`, `RUST_HOST_DIR` and
-`INHALER_HTTP_PROXY` override the defaults. Results are host results, not a
-substitute for a real Roblox client.
+The runner rebuilds nothing itself; run `lune run build.luau` first after
+source changes. It prints the full BetterUNC log, including the UNC/debUNC/
+BetterUNC scores. Results come from the offline pure-Lune environment, not a
+real Roblox client. Lune's standard `debug` limitations, frozen standard
+libraries and lack of a real VM heap mean some tests that need real closure
+or GC internals still fail; they are expected to be fixed in the simulator
+fallbacks rather than in the harness.
 
 ## Install
 
-Load `dist/Inhaler_Executor.luau` through an executor, or `require` it from the
-plain Luau CLI. By default it installs itself into `getgenv()` (or into a
+Load `dist/Inhaler_Executor.luau` through an executor, or `require` it from
+Lune / plain Luau. By default it installs itself into `getgenv()` (or into a
 private table in standalone Luau) without overwriting existing globals:
 
 ```lua
@@ -159,16 +152,15 @@ InhalerExecutor.count()            -- 265, 23, 3
 Set `shared.InhalerExecutorAutoInstall = false` before loading to skip the
 automatic install.
 
-## GetService simulation
+## Fake environment in the BetterUNC runner
 
-The Rust host models real Roblox services: `game:GetService(name)` caches its
-result, keeps `Name`/`ClassName` as the service name, and exposes the common
-Instance API (`IsA`, `GetChildren`, `FindFirstChild`, `WaitForChild`,
-attributes, tags). `UserInputService`, `RunService`, `TweenService`,
-`HttpService` and `Players` keep their bespoke behaviour; `Workspace` resolves
-to the `workspace` global. Tree-backed services keep the service class name so
-`IsA('ReplicatedStorage')` works. Coverage is exercised by
-`rust-host/tests/services.luau`.
+`test/unc_runner.luau` builds a pure-Luau Roblox-like environment: Lune
+datatypes for `Vector3`/`CFrame`/`Color3`/`UDim2`/`Enum`/etc., table-backed
+`Instance`s with a locked metatable, signals with `Connect`/`Wait`/`Fire` and
+connection lists, and services from `game:GetService(name)` (including
+`Players.LocalPlayer`, `RunService` signals, `Workspace` and fixture
+descendants used by script-discovery tests). `typeof` reports fake instances
+as `Instance`, signals as `RBXScriptSignal` and Drawing objects as `Drawing`.
 
 ## MCP workflow
 
